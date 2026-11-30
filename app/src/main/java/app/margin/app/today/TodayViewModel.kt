@@ -87,7 +87,13 @@ class TodayViewModel
                                     .now(clock)
                                     .toEpochDay(),
                             )
-                        dayRepository.observeDay(today.epochDay + offset).map { today to offset }
+                        combine(
+                            dayRepository.observeDay(today.epochDay + offset),
+                            dayRepository.observeJournalsBetween(
+                                today.epochDay - TodayStateBuilder.HISTORY_DAYS,
+                                today.epochDay,
+                            ),
+                        ) { _, _ -> today to offset }
                     }.collect { (today, offset) -> _state.value = buildState(today, offset) }
             }
         }

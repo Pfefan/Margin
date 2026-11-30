@@ -67,6 +67,7 @@ class SettingsViewModel
             loadKeyState()
             observeSyncStatus()
             observeSyncRunning()
+            observePeriodicSync()
             observeConnectionOutcome()
         }
 
@@ -107,6 +108,16 @@ class SettingsViewModel
             viewModelScope.launch {
                 syncScheduler.manualSyncState().collect { sync ->
                     _state.update { it.copy(syncNowRunning = sync == SyncState.RUNNING) }
+                }
+            }
+        }
+
+        private fun observePeriodicSync() {
+            viewModelScope.launch {
+                syncScheduler.periodicSyncEnabled().collect { enabled ->
+                    _state.update {
+                        it.copy(periodicSync = if (enabled) PeriodicSyncState.ON else PeriodicSyncState.OFF)
+                    }
                 }
             }
         }

@@ -16,6 +16,11 @@ interface DayRepository {
 
     fun observeJournal(dateEpochDay: Long): Flow<JournalDay?>
 
+    fun observeJournalsBetween(
+        fromEpochDay: Long,
+        toEpochDay: Long,
+    ): Flow<List<JournalDay>>
+
     suspend fun journal(dateEpochDay: Long): JournalDay?
 
     suspend fun upsertJournal(entry: JournalDay)

@@ -185,6 +185,7 @@ internal class TodayViewModelTest {
         initial: List<DayMetrics>,
     ) : DayRepository {
         val rows = MutableStateFlow(initial)
+        val journals = MutableStateFlow<Map<Long, JournalDay>>(emptyMap())
 
         override fun observeDay(dateEpochDay: Long): Flow<DayMetrics?> =
             rows.map { list -> list.firstOrNull { it.calendarDate.epochDay == dateEpochDay } }
@@ -199,11 +200,21 @@ internal class TodayViewModelTest {
                 .filter { it.calendarDate.epochDay in fromEpochDay..toEpochDay }
                 .sortedBy { it.calendarDate.epochDay }
 
-        override fun observeJournal(dateEpochDay: Long): Flow<JournalDay?> = MutableStateFlow(null)
+        override fun observeJournal(dateEpochDay: Long): Flow<JournalDay?> = journals.map { it[dateEpochDay] }
 
-        override suspend fun journal(dateEpochDay: Long): JournalDay? = null
+        override fun observeJournalsBetween(
+            fromEpochDay: Long,
+            toEpochDay: Long,
+        ): Flow<List<JournalDay>> =
+            journals.map { map ->
+                map.values.filter { it.calendarDate.epochDay in fromEpochDay..toEpochDay }
+            }
 
-        override suspend fun upsertJournal(entry: JournalDay) = Unit
+        override suspend fun journal(dateEpochDay: Long): JournalDay? = journals.value[dateEpochDay]
+
+        override suspend fun upsertJournal(entry: JournalDay) {
+            journals.value = journals.value + (entry.calendarDate.epochDay to entry)
+        }
     }
 
     private companion object {

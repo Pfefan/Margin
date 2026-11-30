@@ -484,14 +484,17 @@ private class FakeSyncMetadataRepository(
 
 private class FakeSyncScheduler(
     running: Boolean = false,
+    periodicEnabled: Boolean = false,
 ) : SyncScheduler {
     var manualTriggered: Boolean = false
     var periodicScheduled: Boolean = false
     var historyTriggered: Boolean = false
     private val state = MutableStateFlow(if (running) SyncState.RUNNING else SyncState.IDLE)
+    private val periodic = MutableStateFlow(periodicEnabled)
 
     override fun schedulePeriodicSync() {
         periodicScheduled = true
+        periodic.value = true
     }
 
     override fun triggerManualSync() {
@@ -503,6 +506,8 @@ private class FakeSyncScheduler(
     }
 
     override fun manualSyncState(): Flow<SyncState> = state
+
+    override fun periodicSyncEnabled(): Flow<Boolean> = periodic
 
     fun setRunning(value: Boolean) {
         state.value = if (value) SyncState.RUNNING else SyncState.IDLE

@@ -191,6 +191,12 @@ internal interface JournalDao {
         from: Long,
         to: Long,
     ): List<JournalEntity>
+
+    @Query("SELECT * FROM journal WHERE dateEpochDay BETWEEN :from AND :to")
+    fun observeEntriesBetween(
+        from: Long,
+        to: Long,
+    ): Flow<List<JournalEntity>>
 }
 
 @Dao

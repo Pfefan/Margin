@@ -47,6 +47,7 @@ internal class SyncUpserts
                 existing.copy(
                     hrvLastNightAvgMs = fields.lastNightAvg,
                     hrvWeeklyAvgMs = fields.weeklyAvg,
+                    hrvBalancedLowMs = fields.balancedLow,
                     hrvBalancedUpperMs = fields.balancedUpper,
                     hrvStatus = fields.status,
                 ),

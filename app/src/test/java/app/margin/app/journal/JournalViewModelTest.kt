@@ -138,6 +138,11 @@ internal class JournalViewModelTest {
 
         override fun observeJournal(dateEpochDay: Long): Flow<JournalDay?> = flowOf(journal)
 
+        override fun observeJournalsBetween(
+            fromEpochDay: Long,
+            toEpochDay: Long,
+        ): Flow<List<JournalDay>> = flowOf(listOfNotNull(journal))
+
         override suspend fun journal(dateEpochDay: Long): JournalDay? = journal
 
         override suspend fun upsertJournal(entry: JournalDay) {

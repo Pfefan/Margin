@@ -59,6 +59,11 @@ internal class WorkSyncScheduler
                 .getWorkInfosForUniqueWorkFlow(MANUAL_SYNC_NAME)
                 .map { infos -> mapState(infos) }
 
+        override fun periodicSyncEnabled(): Flow<Boolean> =
+            workManager
+                .getWorkInfosForUniqueWorkFlow(PERIODIC_SYNC_NAME)
+                .map { infos -> infos.any { !it.state.isFinished } }
+
         private fun mapState(infos: List<WorkInfo>): SyncState =
             if (infos.any { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }) {
                 SyncState.RUNNING

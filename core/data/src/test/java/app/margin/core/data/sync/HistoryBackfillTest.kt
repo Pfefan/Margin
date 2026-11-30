@@ -121,6 +121,7 @@ internal class HistoryBackfillTest {
         runTest {
             val outcome = backfill.run(today, zone)
             assertTrue(outcome is SyncOutcome.Completed && !outcome.partial)
+            assertEquals(1, requests.count { it.contains("heartRateZones/v2") })
         }
 
     private object StaticTokenSource : BearerTokenSource {

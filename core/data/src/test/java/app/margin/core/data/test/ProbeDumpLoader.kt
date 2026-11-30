@@ -94,6 +94,7 @@ class ProbeDumpLoader(
             existing.copy(
                 hrvLastNightAvgMs = fields.lastNightAvg,
                 hrvWeeklyAvgMs = fields.weeklyAvg,
+                hrvBalancedLowMs = fields.balancedLow,
                 hrvBalancedUpperMs = fields.balancedUpper,
                 hrvStatus = fields.status,
             )
@@ -152,17 +153,32 @@ class ProbeDumpLoader(
 
     private fun loadPerDayUserSummary(rows: MutableMap<Long, DayEntity>) {
         (1..PER_DAY_MAX_OFFSET).forEach { offset ->
-            val dto = decode("usersummary_daily__D-$offset.json", UserDailySummaryDto.serializer()) ?: return@forEach
+            val dto =
+                decode("daily_summary_day__D-$offset.json", UserDailySummaryDto.serializer())
+                    ?: decode("usersummary_daily__D-$offset.json", UserDailySummaryDto.serializer())
+                    ?: return@forEach
             val date = resolveDayDate("usersummary", dto.calendarDate, offset) ?: return@forEach
-            val existing = rows[date.toEpochDay()] ?: DayEntity.blank(date.toEpochDay())
-            rows[date.toEpochDay()] =
-                existing.copy(
-                    bodyBatteryAtWake = dto.bodyBatteryAtWakeTime,
-                    bodyBatteryDuringSleep = dto.bodyBatteryDuringSleep ?: existing.bodyBatteryDuringSleep,
-                    averageStress = dto.averageStressLevel ?: existing.averageStress,
-                    steps = dto.totalSteps ?: existing.steps,
-                )
+            applyUserSummary(rows, date, dto)
         }
+        decode("daily_summary_day.json", UserDailySummaryDto.serializer())?.let { dto ->
+            dto.calendarDate?.let { parseDate(it) }?.let { date -> applyUserSummary(rows, date, dto) }
+        }
+    }
+
+    private fun applyUserSummary(
+        rows: MutableMap<Long, DayEntity>,
+        date: java.time.LocalDate,
+        dto: UserDailySummaryDto,
+    ) {
+        val existing = rows[date.toEpochDay()] ?: DayEntity.blank(date.toEpochDay())
+        rows[date.toEpochDay()] =
+            existing.copy(
+                bodyBatteryAtWake = dto.bodyBatteryAtWakeTime ?: existing.bodyBatteryAtWake,
+                bodyBatteryDuringSleep = dto.bodyBatteryDuringSleep ?: existing.bodyBatteryDuringSleep,
+                averageStress = dto.averageStressLevel ?: existing.averageStress,
+                steps = dto.totalSteps ?: existing.steps,
+                restingHeartRate = existing.restingHeartRate ?: dto.restingHeartRate,
+            )
     }
 
     private fun loadPerDaySleep(rows: MutableMap<Long, DayEntity>) {

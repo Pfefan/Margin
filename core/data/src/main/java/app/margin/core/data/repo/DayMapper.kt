@@ -59,6 +59,7 @@ internal object DayMapper {
         HrvFields(
             lastNightAvg = dto.lastNightAvg,
             weeklyAvg = dto.weeklyAvg,
+            balancedLow = dto.baseline?.balancedLow,
             balancedUpper = dto.baseline?.balancedUpper,
             status = dto.status,
         )
@@ -66,6 +67,7 @@ internal object DayMapper {
     data class HrvFields(
         val lastNightAvg: Int?,
         val weeklyAvg: Int?,
+        val balancedLow: Int?,
         val balancedUpper: Int?,
         val status: String?,
     )

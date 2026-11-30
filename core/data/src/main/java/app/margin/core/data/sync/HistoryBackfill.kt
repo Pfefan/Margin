@@ -19,7 +19,7 @@ internal class HistoryBackfill
                 today = today,
                 zone = zone,
                 daysBack = HISTORY_DAYS_BACK,
-                includeZones = false,
+                includeZones = true,
                 trackBodyBatteryAtWake = false,
             )
 

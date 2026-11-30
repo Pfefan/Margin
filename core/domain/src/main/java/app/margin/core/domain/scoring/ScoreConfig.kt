@@ -23,7 +23,7 @@ object ScoreConfig {
     const val RECOVERY_RHR_STD_DEV_UNCALIBRATED = 5.0
     const val RECOVERY_RHR_STD_DEV_THRESHOLD_NIGHTS = 10
 
-    const val SLEEP_DURATION_STD_DEV_FLOOR_SECONDS = 1440.0
+    const val SLEEP_DURATION_STD_DEV_FLOOR_SECONDS = 2700.0
     const val SLEEP_COMPOSITION_STD_DEV_FLOOR = 0.03
     const val SLEEP_RESPIRATION_STD_DEV_FLOOR_BREATHS = 0.4
     const val RECOVERY_Z_MIN_PRIOR_DAYS = 7
@@ -104,7 +104,7 @@ object ScoreConfig {
             ::SECONDS_PER_HOUR.name to "Sleep totals arrive in seconds; summaries speak hours.",
             ::HRV_NOTABLE_CHANGE_PERCENT.name to "15% vs baseline is the smallest change a user would notice.",
             ::SLEEP_NEED_TOLERANCE_SECONDS.name to "Half an hour either way still counts as meeting the sleep need.",
-            ::SLEEP_DURATION_STD_DEV_FLOOR_SECONDS.name to "0.4 h: below one sleep cycle a duration change is noise.",
+            ::SLEEP_DURATION_STD_DEV_FLOOR_SECONDS.name to "0.75 h (45 min): prevents typical short nights from flooring to 0.",
             ::SLEEP_COMPOSITION_STD_DEV_FLOOR.name to "3 share points: deep+REM share moves less between normal nights.",
             ::SLEEP_RESPIRATION_STD_DEV_FLOOR_BREATHS.name to "0.4 breaths: resolution of Garmin's respiration estimate.",
             ::RECOVERY_Z_MIN_PRIOR_DAYS.name to "Below 7 prior days a z-score against the baseline is meaningless.",

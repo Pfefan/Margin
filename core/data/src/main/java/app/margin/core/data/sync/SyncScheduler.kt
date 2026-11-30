@@ -15,4 +15,6 @@ interface SyncScheduler {
     fun triggerHistoryBackfill()
 
     fun manualSyncState(): Flow<SyncState>
+
+    fun periodicSyncEnabled(): Flow<Boolean>
 }

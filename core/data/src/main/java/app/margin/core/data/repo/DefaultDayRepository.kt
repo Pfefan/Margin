@@ -35,6 +35,14 @@ internal class DefaultDayRepository
         override fun observeJournal(dateEpochDay: Long): Flow<JournalDay?> =
             journalDao.observeEntry(dateEpochDay).map { EntityMapper.journalDayFromEntity(it) }
 
+        override fun observeJournalsBetween(
+            fromEpochDay: Long,
+            toEpochDay: Long,
+        ): Flow<List<JournalDay>> =
+            journalDao.observeEntriesBetween(fromEpochDay, toEpochDay).map { entities ->
+                entities.mapNotNull { EntityMapper.journalDayFromEntity(it) }
+            }
+
         override suspend fun journal(dateEpochDay: Long): JournalDay? = EntityMapper.journalDayFromEntity(journalDao.entry(dateEpochDay))
 
         override suspend fun upsertJournal(entry: JournalDay) {
