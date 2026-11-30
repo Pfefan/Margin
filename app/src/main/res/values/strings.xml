@@ -132,4 +132,13 @@
     <string name="today_empty_day">No data for this day.</string>
     <string name="today_day_previous">Previous day</string>
     <string name="today_day_next">Next day</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_journal">Journal</string>
+    <string name="nav_settings">Settings</string>
+    <string name="today_no_key">Connect your Garmin Personal API key to start tracking recovery.</string>
+    <string name="today_setup_key">Set up API key</string>
+    <string name="today_jump_to_today">Back to today</string>
+    <string name="journal_saved">Journal entry saved</string>
+    <string name="journal_qty_decrease">Decrease quantity</string>
+    <string name="journal_qty_increase">Increase quantity</string>
 </resources>

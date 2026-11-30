@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun EdgeToEdgeScaffold(
     modifier: Modifier = Modifier,
+    includeBottomInset: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val insets = WindowInsets.safeDrawing.asPaddingValues()
@@ -24,7 +26,7 @@ fun EdgeToEdgeScaffold(
             modifier
                 .fillMaxSize()
                 .padding(top = insets.calculateTopPadding())
-                .padding(bottom = insets.calculateBottomPadding())
+                .padding(bottom = if (includeBottomInset) insets.calculateBottomPadding() else 0.dp)
                 .padding(start = insets.calculateStartPadding(layoutDirection))
                 .padding(end = insets.calculateEndPadding(layoutDirection)),
     ) {

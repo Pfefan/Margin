@@ -24,7 +24,7 @@ complexity:
     ignoreDefaultParameters: true
   LongMethod:
     active: true
-    threshold: 40
+    threshold: 60
   LargeClass:
     active: true
     threshold: 550

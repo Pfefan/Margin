@@ -21,6 +21,7 @@ private fun TodayScreenPreview() {
                     alerts = listOf(TrendAlert(TrendAlert.Kind.SLEEP_DEBT, "Sleep debt over the last week: 3 hours behind your need.")),
                     calibrating = false,
                     emptyDay = false,
+                    isLoading = false,
                 ),
         )
     }
@@ -30,7 +31,7 @@ private fun TodayScreenPreview() {
 @Composable
 private fun TodayScreenEmptyPreview() {
     MarginTheme {
-        TodayScreenContent(state = TodayUiState(emptyDay = true))
+        TodayScreenContent(state = TodayUiState(emptyDay = true, isLoading = false))
     }
 }
 
@@ -39,7 +40,7 @@ private fun TodayScreenEmptyPreview() {
 private fun TodayScreenCalibratingPreview() {
     MarginTheme {
         TodayScreenContent(
-            state = TodayUiState(recoveryState = "calibrating", calibrating = true, emptyDay = false),
+            state = TodayUiState(recoveryState = "calibrating", calibrating = true, emptyDay = false, isLoading = false),
         )
     }
 }

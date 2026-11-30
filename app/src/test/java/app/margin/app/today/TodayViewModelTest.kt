@@ -1,6 +1,10 @@
 package app.margin.app.today
 
 import app.margin.core.data.repo.DayRepository
+import app.margin.core.data.repo.KeyRepository
+import app.margin.core.data.sync.SyncScheduler
+import app.margin.core.data.sync.SyncState
+import app.margin.core.domain.key.KeyExpiryState
 import app.margin.core.domain.model.BodyBatteryDay
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.HeartRateDay
@@ -61,7 +65,7 @@ internal class TodayViewModelTest {
     @Test
     fun `state updates when the row for today appears after the screen is open`() {
         val repository = FakeDayRepository(emptyList())
-        val viewModel = TodayViewModel(repository, clock, testDispatcher)
+        val viewModel = TodayViewModel(repository, StubKeyRepository, StubSyncScheduler, clock, testDispatcher)
         assertTrue(viewModel.state.value.emptyDay)
         repository.rows.value = listOf(batteryOnly(todayEpochDay))
         assertFalse(viewModel.state.value.emptyDay)
@@ -131,7 +135,8 @@ internal class TodayViewModelTest {
         assertEquals(SHORT_HISTORY_NIGHTS, state.nightsAvailable)
     }
 
-    private fun viewModel(rows: List<DayMetrics>) = TodayViewModel(FakeDayRepository(rows), clock, testDispatcher)
+    private fun viewModel(rows: List<DayMetrics>) =
+        TodayViewModel(FakeDayRepository(rows), StubKeyRepository, StubSyncScheduler, clock, testDispatcher)
 
     private fun stepsOnly(epochDay: Long) = emptyDay(epochDay).copy(steps = STEPS)
 
@@ -220,6 +225,31 @@ internal class TodayViewModelTest {
         override suspend fun upsertJournal(entry: JournalDay) {
             journals.value = journals.value + (entry.calendarDate.epochDay to entry)
         }
+    }
+
+    private object StubKeyRepository : KeyRepository {
+        override suspend fun hasApiKey(): Boolean = true
+
+        override suspend fun storeApiKey(
+            apiKey: String,
+            expiryEpochDay: Long?,
+        ): KeyExpiryState = KeyExpiryState(null, null, false)
+
+        override suspend fun deleteApiKey() = Unit
+
+        override suspend fun keyExpiryState(): KeyExpiryState = KeyExpiryState(null, null, false)
+    }
+
+    private object StubSyncScheduler : SyncScheduler {
+        override fun schedulePeriodicSync() = Unit
+
+        override fun triggerManualSync() = Unit
+
+        override fun triggerHistoryBackfill() = Unit
+
+        override fun manualSyncState(): Flow<SyncState> = MutableStateFlow(SyncState.IDLE)
+
+        override fun periodicSyncEnabled(): Flow<Boolean> = MutableStateFlow(false)
     }
 
     private companion object {

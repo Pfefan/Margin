@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.margin.app.di.IoDispatcher
 import app.margin.core.data.repo.DayRepository
+import app.margin.core.data.repo.KeyRepository
+import app.margin.core.data.sync.SyncScheduler
+import app.margin.core.data.sync.SyncState
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.JournalDay
 import app.margin.core.domain.model.LocalDate
@@ -61,6 +64,17 @@ data class TodayUiState(
     val todayEpochDay: Long = 0L,
     val canGoPrevious: Boolean = false,
     val canGoNext: Boolean = false,
+    val isLoading: Boolean = true,
+    val hasApiKey: Boolean = true,
+    val isSyncing: Boolean = false,
+)
+
+internal data class TodayActions(
+    val onOpenSettings: () -> Unit = {},
+    val onPreviousDay: () -> Unit = {},
+    val onNextDay: () -> Unit = {},
+    val onJumpToToday: () -> Unit = {},
+    val onSyncNow: () -> Unit = {},
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -69,6 +83,8 @@ class TodayViewModel
     @Inject
     constructor(
         private val dayRepository: DayRepository,
+        private val keyRepository: KeyRepository,
+        private val syncScheduler: SyncScheduler,
         private val clock: Clock,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
@@ -84,6 +100,7 @@ class TodayViewModel
             val days: List<DayMetrics>,
             val journals: Map<Long, JournalDay>,
             val earliestSignalEpochDay: Long?,
+            val hasApiKey: Boolean,
         )
 
         init {
@@ -99,12 +116,17 @@ class TodayViewModel
                             val days = dayRepository.daysBetween(fromEpochDay, today.epochDay)
                             val journals = journalList.associateBy { it.calendarDate.epochDay }
                             val earliest = days.filter { it.hasAnySignal }.minOfOrNull { it.calendarDate.epochDay }
-                            HistorySnapshot(today, days, journals, earliest)
+                            val hasKey = keyRepository.hasApiKey()
+                            HistorySnapshot(today, days, journals, earliest, hasKey)
                         }
                     }
 
-                combine(historyFlow, selectedOffset) { snapshot, offset ->
-                    buildState(snapshot, offset)
+                combine(
+                    historyFlow,
+                    selectedOffset,
+                    syncScheduler.manualSyncState(),
+                ) { snapshot, offset, syncState ->
+                    buildState(snapshot, offset, syncState == SyncState.RUNNING)
                 }.collect { newState -> _state.value = newState }
             }
         }
@@ -121,6 +143,15 @@ class TodayViewModel
             refreshTick.value += 1
         }
 
+        fun jumpToToday() {
+            selectedOffset.value = 0
+        }
+
+        fun syncNow() {
+            if (_state.value.isSyncing) return
+            syncScheduler.triggerManualSync()
+        }
+
         fun showPreviousDay() {
             if (_state.value.canGoPrevious) selectedOffset.value -= 1
         }
@@ -132,6 +163,7 @@ class TodayViewModel
         private fun buildState(
             snapshot: HistorySnapshot,
             offset: Int,
+            isSyncing: Boolean,
         ): TodayUiState {
             val selected = snapshot.today + offset
             val texts =
@@ -147,6 +179,9 @@ class TodayViewModel
                     todayEpochDay = snapshot.today.epochDay,
                     canGoPrevious = snapshot.earliestSignalEpochDay != null && selected.epochDay > snapshot.earliestSignalEpochDay,
                     canGoNext = offset < 0,
+                    isLoading = false,
+                    hasApiKey = snapshot.hasApiKey,
+                    isSyncing = isSyncing,
                 )
         }
     }

@@ -39,10 +39,11 @@ import app.margin.core.design.theme.TypeRamp
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
+    includeBottomInset: Boolean = true,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsScreenContent(state, viewModel, onBack)
+    SettingsScreenContent(state, viewModel, onBack, includeBottomInset)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,23 +51,30 @@ fun SettingsScreen(
 private fun SettingsScreenContent(
     state: SettingsUiState,
     events: SettingsEvents,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
+    includeBottomInset: Boolean,
 ) {
-    EdgeToEdgeScaffold {
+    EdgeToEdgeScaffold(includeBottomInset = includeBottomInset) {
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.Triple),
+                    .padding(horizontal = Spacing.Double, vertical = Spacing.Double),
             verticalArrangement = Arrangement.spacedBy(Spacing.Double),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Double),
             ) {
-                SecondaryButton(text = stringResource(R.string.settings_back), onClick = onBack, fillWidth = false)
-                Text(text = stringResource(R.string.settings_title), style = TypeRamp.ScreenTitle, color = Palette.OnCanvasHigh)
+                if (onBack != null) {
+                    SecondaryButton(text = stringResource(R.string.settings_back), onClick = onBack, fillWidth = false)
+                }
+                Text(
+                    text = stringResource(R.string.settings_title).uppercase(),
+                    style = TypeRamp.SectionTitle,
+                    color = Palette.OnCanvasHigh,
+                )
             }
 
             ExpiryBanner(state)
