@@ -1,7 +1,9 @@
 package app.margin.app.journal
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -29,6 +33,7 @@ import app.margin.core.design.components.SecondaryButton
 import app.margin.core.design.components.SectionCard
 import app.margin.core.design.theme.MarginTheme
 import app.margin.core.design.theme.Palette
+import app.margin.core.design.theme.Shapes
 import app.margin.core.design.theme.Spacing
 import app.margin.core.design.theme.TypeRamp
 import app.margin.core.domain.journal.JournalCorrelations
@@ -69,10 +74,11 @@ internal fun JournalScreenContent(
                     .padding(Spacing.Triple),
             verticalArrangement = Arrangement.spacedBy(Spacing.Triple),
         ) {
-            SecondaryButton(text = stringResource(R.string.settings_back), onClick = onBack, fillWidth = false)
-            Text(text = stringResource(R.string.journal_hint), style = TypeRamp.Body, color = Palette.OnCanvasMid)
+            JournalHeader(onBack)
+            Text(text = stringResource(R.string.journal_hint), style = TypeRamp.BodySmall, color = Palette.OnCanvasMid)
             SectionCard(title = stringResource(R.string.journal_habits_section)) {
-                JournalHabit.entries.forEach { habit ->
+                JournalHabit.entries.forEachIndexed { index, habit ->
+                    if (index > 0) HorizontalDivider(color = Palette.Divider)
                     HabitRow(habit, state.entries[habit], events)
                 }
             }
@@ -88,6 +94,21 @@ internal fun JournalScreenContent(
             )
             CorrelationsCard(state)
         }
+    }
+}
+
+@Composable
+private fun JournalHeader(onBack: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Double),
+    ) {
+        SecondaryButton(text = stringResource(R.string.settings_back), onClick = onBack, fillWidth = false)
+        Text(
+            text = stringResource(R.string.journal_habits_section).uppercase(),
+            style = TypeRamp.SectionTitle,
+            color = Palette.OnCanvasHigh,
+        )
     }
 }
 
@@ -151,27 +172,38 @@ private fun MorningRatingRow(
     rating: Int?,
     events: JournalEvents,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Half),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.OneHalf)) {
         Text(
             text = stringResource(R.string.journal_morning_rating),
             style = TypeRamp.Body,
-            color = Palette.OnCanvasHigh,
+            color = Palette.OnCanvasMid,
         )
-        for (value in MORNING_RATING_RANGE) {
-            Text(
-                text = value.toString(),
-                style = TypeRamp.Body,
-                color = if (rating != null && value <= rating) Palette.StatusGood else Palette.OnCanvasFaint,
-                modifier =
-                    Modifier
-                        .size(48.dp)
-                        .padding(Spacing.Half)
-                        .clickable { events.onMorningRating(value) },
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Base),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (value in MORNING_RATING_RANGE) {
+                val selected = rating == value
+                Surface(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .size(height = Spacing.Sextuple, width = Spacing.Sextuple)
+                            .clickable { events.onMorningRating(value) },
+                    shape = Shapes.Pill,
+                    color = if (selected) Palette.PrimaryActionTint15 else Palette.Canvas,
+                    border = BorderStroke(1.dp, if (selected) Palette.PrimaryAction else Palette.Divider),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = value.toString(),
+                            style = TypeRamp.MetricValue,
+                            color = if (selected) Palette.PrimaryAction else Palette.OnCanvasMid,
+                        )
+                    }
+                }
+            }
         }
     }
 }

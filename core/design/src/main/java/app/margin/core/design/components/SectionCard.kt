@@ -26,7 +26,7 @@ fun SectionCard(
     title: String,
     modifier: Modifier = Modifier,
     contentDescriptionText: String = title,
-    titleStyle: TextStyle = TypeRamp.SectionTitle,
+    titleStyle: TextStyle = TypeRamp.Label,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
@@ -39,10 +39,10 @@ fun SectionCard(
         border = BorderStroke(1.dp, Palette.Divider),
     ) {
         Column(
-            modifier = Modifier.padding(Spacing.Triple),
+            modifier = Modifier.padding(Spacing.Double),
             verticalArrangement = Arrangement.spacedBy(Spacing.OneHalf),
         ) {
-            Text(text = title, style = titleStyle, color = Palette.OnCanvasHigh)
+            Text(text = title.uppercase(), style = titleStyle, color = Palette.OnCanvasMid)
             content()
         }
     }

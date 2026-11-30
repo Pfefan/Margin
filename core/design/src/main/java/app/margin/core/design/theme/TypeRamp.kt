@@ -78,12 +78,20 @@ object TypeRamp {
             fontSize = 12.sp,
             lineHeight = 16.sp,
         )
+    val ButtonText =
+        TextStyle(
+            fontFamily = Fonts.Words,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            letterSpacing = 1.2.sp,
+        )
     val HeroValue =
         TextStyle(
             fontFamily = Fonts.Numbers,
             fontWeight = FontWeight.Bold,
-            fontSize = 72.sp,
-            lineHeight = 78.sp,
+            fontSize = 64.sp,
+            lineHeight = 72.sp,
         )
     val GaugeValue =
         TextStyle(

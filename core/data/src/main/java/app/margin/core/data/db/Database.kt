@@ -150,6 +150,12 @@ internal interface DayDao {
     @Query("SELECT * FROM zone_floors WHERE dateEpochDay = :dateEpochDay")
     suspend fun zoneFloors(dateEpochDay: Long): ZoneFloorsEntity?
 
+    @Query("SELECT * FROM zone_floors WHERE dateEpochDay BETWEEN :from AND :to")
+    suspend fun zoneFloorsBetween(
+        from: Long,
+        to: Long,
+    ): List<ZoneFloorsEntity>
+
     @Query("SELECT * FROM workouts WHERE dateEpochDay = :dateEpochDay")
     suspend fun workoutsForDay(dateEpochDay: Long): List<WorkoutEntity>
 }

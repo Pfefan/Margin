@@ -212,6 +212,11 @@ internal class TodayViewModelTest {
 
         override suspend fun journal(dateEpochDay: Long): JournalDay? = journals.value[dateEpochDay]
 
+        override suspend fun journalsBetween(
+            fromEpochDay: Long,
+            toEpochDay: Long,
+        ): List<JournalDay> = journals.value.values.filter { it.calendarDate.epochDay in fromEpochDay..toEpochDay }
+
         override suspend fun upsertJournal(entry: JournalDay) {
             journals.value = journals.value + (entry.calendarDate.epochDay to entry)
         }

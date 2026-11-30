@@ -23,5 +23,10 @@ interface DayRepository {
 
     suspend fun journal(dateEpochDay: Long): JournalDay?
 
+    suspend fun journalsBetween(
+        fromEpochDay: Long,
+        toEpochDay: Long,
+    ): List<JournalDay>
+
     suspend fun upsertJournal(entry: JournalDay)
 }

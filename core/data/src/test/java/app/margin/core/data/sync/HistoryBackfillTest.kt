@@ -153,6 +153,11 @@ internal class HistoryBackfillTest {
 
         override suspend fun zoneFloors(dateEpochDay: Long): ZoneFloorsEntity? = null
 
+        override suspend fun zoneFloorsBetween(
+            from: Long,
+            to: Long,
+        ): List<ZoneFloorsEntity> = emptyList()
+
         override suspend fun workoutsForDay(dateEpochDay: Long): List<WorkoutEntity> = emptyList()
     }
 

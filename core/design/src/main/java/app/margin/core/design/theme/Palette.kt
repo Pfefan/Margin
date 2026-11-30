@@ -10,6 +10,7 @@ object Palette {
     val OnCanvasMid = Color(0xFF959799)
     val OnCanvasFaint = Color(0xFF597483)
     val Divider = Color(0xFF242C31)
+    val TrackEmpty = Color(0xFF27333A)
 
     val Recovery = Color(0xFF67AEE6)
     val Strain = Color(0xFF0093E7)
@@ -30,8 +31,11 @@ object Palette {
     val PrimaryActionTint15 = Color(0xFF12322A)
 
     val StatusGood = RecoveryHigh
+    val StatusGoodTint15 = Color(0x2619EC06)
     val StatusWarn = RecoveryMedium
+    val StatusWarnTint15 = Color(0x26FFDE00)
     val StatusAlert = RecoveryLow
+    val StatusAlertTint15 = Color(0x26FF0026)
     val StatusIdle = NoData
     val Calibrating = OnCanvasMid
 }

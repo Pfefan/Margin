@@ -1,16 +1,19 @@
 package app.margin.app.today
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -65,11 +68,16 @@ internal fun TodayScreenContent(
             modifier =
                 Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(Spacing.Triple),
+                    .padding(horizontal = Spacing.Double, vertical = Spacing.Double),
             verticalArrangement = Arrangement.spacedBy(Spacing.Double),
         ) {
-            TodayHeader(dayTitle(state), onOpenSettings)
-            if (state.canGoPrevious || state.canGoNext) DayNavigator(state, onPreviousDay, onNextDay)
+            TodayHeader(
+                title = dayTitle(state),
+                state = state,
+                onPreviousDay = onPreviousDay,
+                onNextDay = onNextDay,
+                onOpenSettings = onOpenSettings,
+            )
             if (state.emptyDay) {
                 val isToday = state.selectedEpochDay == state.todayEpochDay
                 Text(
@@ -87,19 +95,40 @@ internal fun TodayScreenContent(
 @Composable
 private fun TodayHeader(
     title: String,
+    state: TodayUiState,
+    onPreviousDay: () -> Unit,
+    onNextDay: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Double),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Base),
     ) {
+        if (state.canGoPrevious || state.canGoNext) {
+            SecondaryButton(
+                text = "\u2039",
+                onClick = onPreviousDay,
+                enabled = state.canGoPrevious,
+                contentDescriptionText = stringResource(R.string.today_day_previous),
+                fillWidth = false,
+            )
+        }
         Text(
-            text = title,
-            style = TypeRamp.ScreenTitle,
+            text = title.uppercase(),
+            style = TypeRamp.SectionTitle,
             color = Palette.OnCanvasHigh,
             modifier = Modifier.weight(1f),
         )
+        if (state.canGoPrevious || state.canGoNext) {
+            SecondaryButton(
+                text = "\u203A",
+                onClick = onNextDay,
+                enabled = state.canGoNext,
+                contentDescriptionText = stringResource(R.string.today_day_next),
+                fillWidth = false,
+            )
+        }
         SecondaryButton(
             text = stringResource(R.string.settings_title),
             onClick = onOpenSettings,
@@ -131,30 +160,6 @@ private fun dayTitle(state: TodayUiState): String {
 }
 
 @Composable
-private fun DayNavigator(
-    state: TodayUiState,
-    onPreviousDay: () -> Unit,
-    onNextDay: () -> Unit,
-) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        SecondaryButton(
-            text = "\u2039",
-            onClick = onPreviousDay,
-            enabled = state.canGoPrevious,
-            contentDescriptionText = stringResource(R.string.today_day_previous),
-            fillWidth = false,
-        )
-        SecondaryButton(
-            text = "\u203A",
-            onClick = onNextDay,
-            enabled = state.canGoNext,
-            contentDescriptionText = stringResource(R.string.today_day_next),
-            fillWidth = false,
-        )
-    }
-}
-
-@Composable
 private fun TodayBody(
     state: TodayUiState,
     onOpenJournal: () -> Unit,
@@ -168,6 +173,7 @@ private fun TodayBody(
         text = stringResource(R.string.journal_habits_section),
         onClick = onOpenJournal,
     )
+    Spacer(modifier = Modifier.height(Spacing.Base))
 }
 
 @Composable
@@ -184,8 +190,21 @@ private fun StatusNotes(state: TodayUiState) {
         val names = state.missing.map { stringResource(missingLabel(it)) }.joinToString(", ")
         notes.add(stringResource(R.string.today_missing_inputs, names))
     }
-    notes.forEach { note ->
-        Text(text = note, style = TypeRamp.Body, color = Palette.OnCanvasMid)
+    if (notes.isEmpty()) return
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = Shapes.Row,
+        color = Palette.Surface,
+        border = BorderStroke(1.dp, Palette.Divider),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = Spacing.Double, vertical = Spacing.OneHalf),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Half),
+        ) {
+            notes.forEach { note ->
+                Text(text = note, style = TypeRamp.BodySmall, color = Palette.OnCanvasMid)
+            }
+        }
     }
 }
 
@@ -193,7 +212,8 @@ private fun StatusNotes(state: TodayUiState) {
 private fun DialCluster(state: TodayUiState) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Base),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.Base),
     ) {
         ProgressDial(
             progress = (state.recovery ?: 0) / RECOVERY_SCALE,
@@ -201,28 +221,39 @@ private fun DialCluster(state: TodayUiState) {
             valueText = state.recovery?.toString() ?: stringResource(stateLabel(state.recoveryState)),
             diameter = HERO_DIAMETER,
             stroke = HERO_STROKE,
+            valueStyle = if (state.recovery != null) TypeRamp.HeroValue else TypeRamp.MetricValue,
         )
-        Text(text = stringResource(R.string.today_recovery), style = TypeRamp.Label, color = Palette.OnCanvasMid)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Triple),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SmallDial(
-                label = stringResource(R.string.today_strain),
-                progress = (state.strain ?: 0) / STRAIN_SCALE,
-                valueText = state.strain?.toString() ?: stringResource(R.string.today_value_missing),
-                color = Palette.Strain,
-            )
-            val sleepText =
-                state.sleepHours?.let { stringResource(R.string.today_sleep_dial, it) }
-                    ?: stringResource(R.string.today_value_missing)
-            SmallDial(
-                label = stringResource(R.string.today_sleep),
-                progress = ((state.sleepHours ?: 0.0) / SLEEP_NEED_HOURS).toFloat(),
-                valueText = sleepText,
-                color = Palette.Sleep,
-            )
-        }
+        Text(
+            text = stringResource(R.string.today_recovery).uppercase(),
+            style = TypeRamp.Label,
+            color = Palette.OnCanvasMid,
+        )
+        Spacer(modifier = Modifier.height(Spacing.Base))
+        SecondaryDialsRow(state)
+    }
+}
+
+@Composable
+private fun SecondaryDialsRow(state: TodayUiState) {
+    val sleepText =
+        state.sleepHours?.let { stringResource(R.string.today_sleep_dial, it) }
+            ?: stringResource(R.string.today_value_missing)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Quintuple),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SmallDial(
+            label = stringResource(R.string.today_strain),
+            progress = (state.strain ?: 0) / STRAIN_SCALE,
+            valueText = state.strain?.toString() ?: stringResource(R.string.today_value_missing),
+            color = Palette.Strain,
+        )
+        SmallDial(
+            label = stringResource(R.string.today_sleep),
+            progress = ((state.sleepHours ?: 0.0) / SLEEP_NEED_HOURS).toFloat(),
+            valueText = sleepText,
+            color = Palette.Sleep,
+        )
     }
 }
 
@@ -250,7 +281,7 @@ private fun DriversCard(drivers: List<RecoveryDriver>) {
                         color = Palette.OnCanvasHigh,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(text = driver.score.toString(), style = TypeRamp.Body, color = color)
+                    Text(text = driver.score.toString(), style = TypeRamp.MetricValueSmall, color = color)
                 }
                 Box(
                     modifier =
@@ -258,7 +289,7 @@ private fun DriversCard(drivers: List<RecoveryDriver>) {
                             .fillMaxWidth()
                             .height(DRIVER_BAR_HEIGHT)
                             .clip(Shapes.Pill)
-                            .background(Palette.Divider),
+                            .background(Palette.TrackEmpty),
                 ) {
                     Box(
                         modifier =
@@ -308,7 +339,10 @@ private fun SmallDial(
     valueText: String,
     color: Color,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.Half),
+    ) {
         ProgressDial(
             progress = progress,
             color = color,
@@ -317,7 +351,7 @@ private fun SmallDial(
             stroke = SMALL_STROKE,
             valueStyle = TypeRamp.MetricValue,
         )
-        Text(text = label, style = TypeRamp.Label, color = Palette.OnCanvasMid)
+        Text(text = label.uppercase(), style = TypeRamp.MicroLabel, color = Palette.OnCanvasMid)
     }
 }
 

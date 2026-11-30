@@ -78,8 +78,10 @@ class JournalViewModel
         }
 
         private suspend fun correlationState(today: LocalDate): CorrelationState {
-            val days = dayRepository.daysBetween(today.epochDay - CORRELATION_HISTORY_DAYS, today.epochDay)
-            return JournalCorrelations.compute(days.map { it to dayRepository.journal(it.calendarDate.epochDay) })
+            val from = today.epochDay - CORRELATION_HISTORY_DAYS
+            val days = dayRepository.daysBetween(from, today.epochDay)
+            val journals = dayRepository.journalsBetween(from, today.epochDay).associateBy { it.calendarDate.epochDay }
+            return JournalCorrelations.compute(days.map { it to journals[it.calendarDate.epochDay] })
         }
 
         private fun correlationLines(state: CorrelationState): List<String> {

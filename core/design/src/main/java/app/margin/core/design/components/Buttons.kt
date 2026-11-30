@@ -39,10 +39,10 @@ fun PrimaryButton(
                 .heightIn(min = Spacing.Sextuple)
                 .semantics { contentDescription = contentDescriptionText },
         enabled = enabled,
-        shape = Shapes.Row,
-        contentPadding = PaddingValues(horizontal = Spacing.Triple, vertical = Spacing.OneHalf),
+        shape = Shapes.Pill,
+        contentPadding = PaddingValues(horizontal = Spacing.DoubleHalf, vertical = Spacing.OneHalf),
     ) {
-        Text(text = text, style = TypeRamp.Body, color = Palette.Canvas)
+        Text(text = text.uppercase(), style = TypeRamp.ButtonText, color = Palette.Canvas)
     }
 }
 
@@ -63,11 +63,11 @@ fun SecondaryButton(
                 .heightIn(min = Spacing.Sextuple)
                 .semantics { contentDescription = contentDescriptionText },
         enabled = enabled,
-        shape = Shapes.Row,
+        shape = Shapes.Pill,
         border = BorderStroke(1.dp, Palette.Divider),
-        contentPadding = PaddingValues(horizontal = Spacing.Triple, vertical = Spacing.OneHalf),
+        contentPadding = PaddingValues(horizontal = Spacing.DoubleHalf, vertical = Spacing.OneHalf),
     ) {
-        Text(text = text, style = TypeRamp.Body, color = Palette.OnCanvasHigh)
+        Text(text = text.uppercase(), style = TypeRamp.ButtonText, color = Palette.OnCanvasHigh)
     }
 }
 

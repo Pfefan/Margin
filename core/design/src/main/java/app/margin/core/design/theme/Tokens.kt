@@ -23,6 +23,8 @@ object Shapes {
 }
 
 object Motion {
+    const val SCREEN_TRANSITION_MILLIS = 200
+    const val NAVIGATION_MILLIS = 300
     const val DIAL_UPDATE_MILLIS = 300
     const val DIAL_FIRST_LOAD_MILLIS = 1000
     const val TRACK_GAP_DEGREES = 10f

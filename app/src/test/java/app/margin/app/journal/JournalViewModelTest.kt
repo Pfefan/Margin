@@ -145,6 +145,11 @@ internal class JournalViewModelTest {
 
         override suspend fun journal(dateEpochDay: Long): JournalDay? = journal
 
+        override suspend fun journalsBetween(
+            fromEpochDay: Long,
+            toEpochDay: Long,
+        ): List<JournalDay> = listOfNotNull(journal)
+
         override suspend fun upsertJournal(entry: JournalDay) {
             saved.add(entry)
         }

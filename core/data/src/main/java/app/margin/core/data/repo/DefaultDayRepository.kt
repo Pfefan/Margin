@@ -30,7 +30,19 @@ internal class DefaultDayRepository
         override suspend fun daysBetween(
             fromEpochDay: Long,
             toEpochDay: Long,
-        ): List<DayMetrics> = dayDao.daysBetween(fromEpochDay, toEpochDay).map { loadDay(it) }
+        ): List<DayMetrics> {
+            val days = dayDao.daysBetween(fromEpochDay, toEpochDay)
+            if (days.isEmpty()) return emptyList()
+            val workoutsByDay = dayDao.workoutsBetween(fromEpochDay, toEpochDay).groupBy { it.dateEpochDay }
+            val zonesByDay = dayDao.zoneFloorsBetween(fromEpochDay, toEpochDay).associateBy { it.dateEpochDay }
+            return days.map { entity ->
+                EntityMapper.toDomain(
+                    entity = entity,
+                    workouts = workoutsByDay[entity.dateEpochDay].orEmpty(),
+                    zones = zonesByDay[entity.dateEpochDay],
+                )
+            }
+        }
 
         override fun observeJournal(dateEpochDay: Long): Flow<JournalDay?> =
             journalDao.observeEntry(dateEpochDay).map { EntityMapper.journalDayFromEntity(it) }
@@ -44,6 +56,11 @@ internal class DefaultDayRepository
             }
 
         override suspend fun journal(dateEpochDay: Long): JournalDay? = EntityMapper.journalDayFromEntity(journalDao.entry(dateEpochDay))
+
+        override suspend fun journalsBetween(
+            fromEpochDay: Long,
+            toEpochDay: Long,
+        ): List<JournalDay> = journalDao.entriesBetween(fromEpochDay, toEpochDay).mapNotNull { EntityMapper.journalDayFromEntity(it) }
 
         override suspend fun upsertJournal(entry: JournalDay) {
             journalDao.upsert(EntityMapper.journalEntityFromDomain(entry))

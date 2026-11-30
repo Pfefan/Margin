@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.margin.app.di.IoDispatcher
 import app.margin.core.data.repo.DayRepository
+import app.margin.core.domain.model.DayMetrics
+import app.margin.core.domain.model.JournalDay
 import app.margin.core.domain.model.LocalDate
 import app.margin.core.domain.summary.SummaryTexts
 import app.margin.core.domain.summary.TrendAlert
@@ -77,26 +79,42 @@ class TodayViewModel
         // 0 is today, -1 is yesterday, and so on.
         private val selectedOffset = MutableStateFlow(0)
 
+        private data class HistorySnapshot(
+            val today: LocalDate,
+            val days: List<DayMetrics>,
+            val journals: Map<Long, JournalDay>,
+            val earliestSignalEpochDay: Long?,
+        )
+
         init {
             viewModelScope.launch(ioDispatcher) {
-                combine(refreshTick, selectedOffset) { _, offset -> offset }
-                    .flatMapLatest { offset ->
-                        val today =
-                            LocalDate(
-                                java.time.LocalDate
-                                    .now(clock)
-                                    .toEpochDay(),
-                            )
+                val historyFlow =
+                    refreshTick.flatMapLatest {
+                        val today = currentDate()
+                        val fromEpochDay = today.epochDay - TodayStateBuilder.HISTORY_DAYS
                         combine(
-                            dayRepository.observeDay(today.epochDay + offset),
-                            dayRepository.observeJournalsBetween(
-                                today.epochDay - TodayStateBuilder.HISTORY_DAYS,
-                                today.epochDay,
-                            ),
-                        ) { _, _ -> today to offset }
-                    }.collect { (today, offset) -> _state.value = buildState(today, offset) }
+                            dayRepository.observeDay(today.epochDay),
+                            dayRepository.observeJournalsBetween(fromEpochDay, today.epochDay),
+                        ) { _, journalList ->
+                            val days = dayRepository.daysBetween(fromEpochDay, today.epochDay)
+                            val journals = journalList.associateBy { it.calendarDate.epochDay }
+                            val earliest = days.filter { it.hasAnySignal }.minOfOrNull { it.calendarDate.epochDay }
+                            HistorySnapshot(today, days, journals, earliest)
+                        }
+                    }
+
+                combine(historyFlow, selectedOffset) { snapshot, offset ->
+                    buildState(snapshot, offset)
+                }.collect { newState -> _state.value = newState }
             }
         }
+
+        private fun currentDate(): LocalDate =
+            LocalDate(
+                java.time.LocalDate
+                    .now(clock)
+                    .toEpochDay(),
+            )
 
         fun refresh() {
             selectedOffset.value = 0
@@ -111,32 +129,23 @@ class TodayViewModel
             if (selectedOffset.value < 0) selectedOffset.value += 1
         }
 
-        private suspend fun buildState(
-            today: LocalDate,
+        private fun buildState(
+            snapshot: HistorySnapshot,
             offset: Int,
         ): TodayUiState {
-            val selected = today + offset
-            val days = dayRepository.daysBetween(today.epochDay - TodayStateBuilder.HISTORY_DAYS, today.epochDay)
-            val journals =
-                days
-                    .mapNotNull { day -> dayRepository.journal(day.calendarDate.epochDay)?.let { day.calendarDate.epochDay to it } }
-                    .toMap()
-            val earliest = days.filter { it.hasAnySignal }.minOfOrNull { it.calendarDate.epochDay }
+            val selected = snapshot.today + offset
+            val texts =
+                SummaryTexts.forLanguage(
+                    java.util.Locale
+                        .getDefault()
+                        .language,
+                )
             return TodayStateBuilder
-                .build(
-                    today,
-                    days,
-                    journals,
-                    SummaryTexts.forLanguage(
-                        java.util.Locale
-                            .getDefault()
-                            .language,
-                    ),
-                    selected,
-                ).copy(
+                .build(snapshot.today, snapshot.days, snapshot.journals, texts, selected)
+                .copy(
                     selectedEpochDay = selected.epochDay,
-                    todayEpochDay = today.epochDay,
-                    canGoPrevious = earliest != null && selected.epochDay > earliest,
+                    todayEpochDay = snapshot.today.epochDay,
+                    canGoPrevious = snapshot.earliestSignalEpochDay != null && selected.epochDay > snapshot.earliestSignalEpochDay,
                     canGoNext = offset < 0,
                 )
         }

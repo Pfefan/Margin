@@ -1,5 +1,6 @@
 package app.margin.core.design.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.margin.core.design.theme.GaugeGeometry
@@ -37,13 +39,13 @@ fun ProgressDial(
     diameter: Dp = DEFAULT_DIAMETER,
     stroke: Dp = DEFAULT_STROKE,
     goalProgress: Float? = null,
-    valueStyle: androidx.compose.ui.text.TextStyle = TypeRamp.GaugeValue,
+    valueStyle: TextStyle = TypeRamp.GaugeValue,
 ) {
     var firstLoad by remember { mutableStateOf(true) }
     val duration = if (firstLoad) Motion.DIAL_FIRST_LOAD_MILLIS else Motion.DIAL_UPDATE_MILLIS
     val animated by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = duration),
+        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
         label = "dial-sweep",
         finishedListener = { firstLoad = false },
     )
@@ -77,11 +79,15 @@ private fun DrawScope.drawDialArcs(
     val gap = Motion.TRACK_GAP_DEGREES
     val startAngle = GaugeGeometry.TWELVE_OCLOCK_START_DEGREES
     val sweep = animated * GaugeGeometry.FULL_CIRCLE_DEGREES
-    drawProgressArc(canvas, color, startAngle, sweep)
-    val trackStart = startAngle + sweep + gap
-    val trackSweep = (1f - animated) * GaugeGeometry.FULL_CIRCLE_DEGREES - gap
-    if (trackSweep > 0f) {
-        drawTrackArc(canvas, trackStart, trackSweep)
+    if (sweep <= 0f) {
+        drawTrackArc(canvas, startAngle, GaugeGeometry.FULL_CIRCLE_DEGREES)
+    } else {
+        drawProgressArc(canvas, color, startAngle, sweep)
+        val trackStart = startAngle + sweep + gap
+        val trackSweep = (1f - animated) * GaugeGeometry.FULL_CIRCLE_DEGREES - gap * 2f
+        if (trackSweep > 0f) {
+            drawTrackArc(canvas, trackStart, trackSweep)
+        }
     }
     goalProgress?.let { goal -> drawGoalTick(canvas, startAngle, goal) }
 }
@@ -115,7 +121,7 @@ private fun DrawScope.drawTrackArc(
     sweep: Float,
 ) {
     drawArc(
-        color = Palette.Divider,
+        color = Palette.TrackEmpty,
         startAngle = startAngle,
         sweepAngle = sweep,
         useCenter = false,
