@@ -1,0 +1,18 @@
+[
+  {
+    "date": "2026-11-20",
+    "charged": 47,
+    "drained": 45,
+    "startTimestampGMT": "2026-11-20T04:32:00.000",
+    "endTimestampGMT": "2026-11-20T23:59:00.000",
+    "bodyBatteryValuesArray": [
+      [38, 1763620320000],
+      [55, 1763620980000],
+      [68, 1763650000000]
+    ],
+    "bodyBatteryValueDescriptorDTOList": [
+      { "bodyBatteryValueDescriptorIndex": 0, "bodyBatteryValueDescriptorKey": "bodyBatteryLevel" },
+      { "bodyBatteryValueDescriptorIndex": 1, "bodyBatteryValueDescriptorKey": "timestamp" }
+    ]
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "trainingMethod": "HR_MAX_INACTIVE_HR",
+  "restingHeartRateUsed": 48,
+  "lactateThresholdHeartRateUsed": null,
+  "zone1Floor": 92,
+  "zone2Floor": 111,
+  "zone3Floor": 130,
+  "zone4Floor": 148,
+  "zone5Floor": 167,
+  "maxHeartRateUsed": 185,
+  "restingHrAutoUpdateUsed": true,
+  "sport": "DEFAULT"
+}

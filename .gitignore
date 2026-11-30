@@ -1,0 +1,23 @@
+# Gradle
+.gradle/
+build/
+.kotlin/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android / IntelliJ
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Secrets and private fixtures (real health data must never be committed)
+fixtures/private/
+core/data/src/test/fixtures/private/
+*.jks
+*.keystore
+.env
+
+# OS
+.DS_Store

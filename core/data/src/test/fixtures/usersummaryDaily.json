@@ -1,0 +1,15 @@
+{
+  "calendarDate": "2026-11-20",
+  "restingHeartRate": 48,
+  "minHeartRate": 42,
+  "maxHeartRate": 178,
+  "bodyBatteryAtWakeTime": 68,
+  "bodyBatteryDuringSleep": 42,
+  "bodyBatteryHighestValue": 92,
+  "bodyBatteryLowestValue": 21,
+  "bodyBatteryMostRecentValue": 55,
+  "avgWakingRespirationValue": 15.1,
+  "totalSteps": 8402,
+  "averageStressLevel": 27,
+  "includesWellnessData": true
+}

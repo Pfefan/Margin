@@ -1,0 +1,13 @@
+{
+  "userProfilePk": 123456,
+  "hrvSummaries": [
+    {
+      "calendarDate": "2026-11-20",
+      "weeklyAvg": 54,
+      "lastNightAvg": 61,
+      "lastNight5MinHigh": 88,
+      "baseline": { "lowUpper": 45, "balancedLow": 45, "balancedUpper": 63, "markerValue": 55.4 },
+      "status": "BALANCED"
+    }
+  ]
+}

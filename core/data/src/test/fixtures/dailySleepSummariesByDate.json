@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1001,
+    "calendarDate": "2026-11-20",
+    "sleepTimeSeconds": 27300,
+    "napTimeSeconds": 0,
+    "sleepStartTimestampGMT": "2026-11-20T04:32:00.000",
+    "sleepEndTimestampGMT": "2026-11-20T12:10:00.000",
+    "deepSleepSeconds": 5400,
+    "lightSleepSeconds": 12900,
+    "remSleepSeconds": 6300,
+    "awakeSleepSeconds": 2700,
+    "unmeasurableSleepSeconds": 0,
+    "averageSpO2Value": 96.5,
+    "averageRespirationValue": 14.2,
+    "awakeCount": 3,
+    "avgSleepStress": 21.0,
+    "avgHeartRate": 52.5,
+    "sleepScores": {
+      "overall": { "value": 78, "qualifierKey": "GOOD" },
+      "duration": { "value": 82, "qualifierKey": "GOOD" },
+      "quality": { "value": 71, "qualifierKey": "FAIR" }
+    },
+    "sleepNeed": { "calendarDate": "2026-11-20", "baseline": 28200, "actual": 27300 }
+  }
+]

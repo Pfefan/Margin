@@ -1,0 +1,15 @@
+{
+  "data": [
+    {
+      "uuid": "123e4567-e89b-12d3-a456-426655440000",
+      "userProfilePk": 123456,
+      "calendarDate": "2026-11-20",
+      "source": "garmin",
+      "includesWellnessData": true,
+      "heartRate": { "minValue": 42, "maxValue": 165, "restingValue": 49, "alertCount": 0 },
+      "stress": { "avgLevel": 28, "maxLevel": 84 },
+      "bodyBattery": { "minValue": 21, "maxValue": 92, "chargedValue": 64, "drainedValue": 55, "latestValue": 55, "endOfDayValue": 55 },
+      "respiration": { "avgValue": 15, "maxValue": 22, "minValue": 12 }
+    }
+  ]
+}

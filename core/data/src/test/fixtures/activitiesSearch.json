@@ -1,0 +1,22 @@
+[
+  {
+    "activityId": 9876543210,
+    "activityName": "Morning Run",
+    "beginTimestamp": 1763654400000,
+    "duration": 2580.0,
+    "elapsedDuration": 2640.0,
+    "startTimeGMT": "2026-11-20T12:30:00.000",
+    "startTimeLocal": "2026-11-20T13:30:00.000",
+    "hrTimeInZone_1": 420.0,
+    "hrTimeInZone_2": 780.0,
+    "hrTimeInZone_3": 900.0,
+    "hrTimeInZone_4": 360.0,
+    "hrTimeInZone_5": 120.0,
+    "activityTrainingLoad": 112.4,
+    "aerobicTrainingEffect": 3.2,
+    "anaerobicTrainingEffect": 1.1,
+    "differenceBodyBattery": -31,
+    "averageHR": 142.5,
+    "maxHR": 171
+  }
+]

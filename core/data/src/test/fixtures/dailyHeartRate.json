@@ -1,0 +1,17 @@
+{
+  "userProfilePK": 123456,
+  "calendarDate": "2026-11-20",
+  "restingHeartRate": 48,
+  "minHeartRate": 42,
+  "maxHeartRate": 165,
+  "heartRateValueDescriptors": [
+    { "key": "directHeartRate", "index": 0 },
+    { "key": "heartRate", "index": 1 },
+    { "key": "timestamp", "index": 2 }
+  ],
+  "heartRateValues": [
+    [165, 48, 1763620800000],
+    [163, 51, 1763620860000],
+    [162, 47, 1763620920000]
+  ]
+}
