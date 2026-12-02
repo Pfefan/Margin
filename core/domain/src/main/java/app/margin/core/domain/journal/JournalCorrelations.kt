@@ -32,7 +32,8 @@ data class CorrelationState(
 
 object JournalCorrelations {
     const val MIN_ENTRIES = 21
-    const val MIN_SAMPLES_FOR_MEANING = 3
+    const val MIN_LOGGED_PER_GROUP = 5
+    const val MIN_SAMPLES_FOR_MEANING = 10
     const val MEANINGFUL_DELTA = 2.0
 
     fun compute(days: List<Pair<DayMetrics, JournalDay?>>): CorrelationState {
@@ -50,7 +51,7 @@ object JournalCorrelations {
             JournalHabit.entries.mapNotNull { habit ->
                 val logged = scored.filter { it.first.entries[habit]?.logged == true }.map { it.second }
                 val notLogged = scored.filter { it.first.entries[habit]?.logged != true }.map { it.second }
-                if (logged.isEmpty() || notLogged.isEmpty()) return@mapNotNull null
+                if (logged.size < MIN_LOGGED_PER_GROUP || notLogged.size < MIN_LOGGED_PER_GROUP) return@mapNotNull null
                 CorrelationResult(
                     habit = habit,
                     sampleCount = logged.size + notLogged.size,

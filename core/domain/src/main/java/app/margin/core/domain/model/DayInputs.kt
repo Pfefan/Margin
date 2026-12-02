@@ -14,6 +14,8 @@ data class SleepNight(
     val averageHeartRate: Double?,
     val averageSleepStress: Double?,
     val awakeCount: Int?,
+    val sleepStartEpochMillis: Long? = null,
+    val sleepEndEpochMillis: Long? = null,
 )
 
 data class HrvNight(

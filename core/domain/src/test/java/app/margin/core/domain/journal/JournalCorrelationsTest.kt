@@ -23,12 +23,20 @@ internal class JournalCorrelationsTest {
     }
 
     @Test
-    fun `twenty one entries produces correlations`() {
-        val days = (0 until 21).map { index -> dayWithJournal(index, logged = index % 2 == 0) }
+    fun `thirty alternating entries produces correlations`() {
+        val days = (0 until 30).map { index -> dayWithJournal(index, logged = index % 2 == 0) }
         val state = JournalCorrelations.compute(days)
         assertTrue(state.ready)
-        assertEquals(21, state.entryCount)
+        assertEquals(30, state.entryCount)
         assertTrue(state.correlations.isNotEmpty())
+    }
+
+    @Test
+    fun `fewer than five logged days does not produce a correlation`() {
+        val days = (0 until 25).map { index -> dayWithJournal(index, logged = index >= 22) }
+        val state = JournalCorrelations.compute(days)
+        assertTrue(state.ready)
+        assertTrue(state.correlations.none { it.habit == JournalHabit.ALCOHOL })
     }
 
     @Test

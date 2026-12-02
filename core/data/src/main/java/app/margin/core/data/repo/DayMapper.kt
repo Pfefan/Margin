@@ -42,6 +42,8 @@ internal object DayMapper {
             sleepAvgHeartRate = dto.avgHeartRate,
             sleepAvgStress = dto.avgSleepStress,
             sleepAwakeCount = dto.awakeCount,
+            sleepStartEpochMillis = dto.sleepStartEpochMillis,
+            sleepEndEpochMillis = dto.sleepEndEpochMillis,
         )
     }
 

@@ -4,21 +4,20 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -26,12 +25,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
@@ -42,7 +44,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.margin.app.R
 import app.margin.core.design.components.EdgeToEdgeScaffold
 import app.margin.core.design.components.PrimaryButton
-import app.margin.core.design.components.ProgressDial
 import app.margin.core.design.components.SecondaryButton
 import app.margin.core.design.components.SectionCard
 import app.margin.core.design.theme.Palette
@@ -53,6 +54,7 @@ import app.margin.core.domain.summary.TrendAlert
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
 
 @Composable
 fun TodayScreen(
@@ -77,10 +79,20 @@ fun TodayScreen(
                 onPreviousDay = viewModel::showPreviousDay,
                 onNextDay = viewModel::showNextDay,
                 onJumpToToday = viewModel::jumpToToday,
+                onSelectDate = viewModel::selectDate,
                 onSyncNow = viewModel::syncNow,
             ),
         includeBottomInset = includeBottomInset,
     )
+}
+
+internal enum class HomePillar(
+    val labelRes: Int,
+) {
+    OVERVIEW(R.string.pillar_overview),
+    SLEEP(R.string.pillar_sleep),
+    RECOVERY(R.string.pillar_recovery),
+    STRAIN(R.string.pillar_strain),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,14 +103,13 @@ internal fun TodayScreenContent(
     includeBottomInset: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
-    val goPrevious = {
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        actions.onPreviousDay()
+    var showCalendar by remember { mutableStateOf(false) }
+    val pagerState = rememberPagerState(pageCount = { HomePillar.entries.size })
+    val scope = rememberCoroutineScope()
+    val navigateToPillar: (HomePillar) -> Unit = { target ->
+        scope.launch { pagerState.animateScrollToPage(target.ordinal) }
     }
-    val goNext = {
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        actions.onNextDay()
-    }
+
     EdgeToEdgeScaffold(includeBottomInset = includeBottomInset) {
         PullToRefreshBox(
             isRefreshing = state.isSyncing,
@@ -106,130 +117,155 @@ internal fun TodayScreenContent(
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 actions.onSyncNow()
             },
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .horizontalDaySwipe(
-                        canGoPrevious = state.canGoPrevious,
-                        canGoNext = state.canGoNext,
-                        onPrevious = goPrevious,
-                        onNext = goNext,
-                    ),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            TodayScrollContent(state, actions, goPrevious, goNext)
+            Column(modifier = Modifier.fillMaxSize()) {
+                DateSelectorHeader(
+                    title = dayTitle(state),
+                    state = state,
+                    onPreviousDay = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        actions.onPreviousDay()
+                    },
+                    onNextDay = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        actions.onNextDay()
+                    },
+                    onOpenCalendar = { showCalendar = true },
+                )
+                PillarTabBar(
+                    selected = HomePillar.entries[pagerState.currentPage],
+                    onSelect = { pillar ->
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        navigateToPillar(pillar)
+                    },
+                )
+                HorizontalDivider(color = Palette.Divider, thickness = 1.dp)
+                TodayBody(state, pagerState, actions.onOpenSettings, navigateToPillar)
+            }
         }
     }
-}
 
-@Composable
-private fun TodayScrollContent(
-    state: TodayUiState,
-    actions: TodayActions,
-    onPreviousDay: () -> Unit,
-    onNextDay: () -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.Double, vertical = Spacing.Double),
-        verticalArrangement = Arrangement.spacedBy(Spacing.Double),
-    ) {
-        TodayHeader(
-            title = dayTitle(state),
-            state = state,
-            onPreviousDay = onPreviousDay,
-            onNextDay = onNextDay,
-            onJumpToToday = {
+    if (showCalendar && state.todayEpochDay > 0L) {
+        CalendarSheet(
+            selectedEpochDay = state.selectedEpochDay,
+            todayEpochDay = state.todayEpochDay,
+            recoveryByDay = state.calendarRecoveryByDay,
+            onSelectDate = { epoch ->
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                actions.onJumpToToday()
+                actions.onSelectDate(epoch)
             },
+            onDismiss = { showCalendar = false },
         )
-        when {
-            state.isLoading -> TodayLoadingBody()
-            state.emptyDay -> TodayEmptyBody(state, actions.onOpenSettings)
-            else -> TodayBody(state)
+    }
+}
+
+@Composable
+private fun TodayBody(
+    state: TodayUiState,
+    pagerState: androidx.compose.foundation.pager.PagerState,
+    onOpenSettings: () -> Unit,
+    onSelectPillar: (HomePillar) -> Unit,
+) {
+    when {
+        state.isLoading -> {
+            TodayLoadingBody()
+        }
+
+        state.emptyDay -> {
+            TodayEmptyBody(state, onOpenSettings)
+        }
+
+        else -> {
+            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                when (HomePillar.entries[page]) {
+                    HomePillar.OVERVIEW -> OverviewPillar(state, onSelectPillar)
+                    HomePillar.SLEEP -> SleepPillar(state)
+                    HomePillar.RECOVERY -> RecoveryPillar(state)
+                    HomePillar.STRAIN -> StrainPillar(state)
+                }
+            }
         }
     }
 }
 
-private fun Modifier.horizontalDaySwipe(
-    canGoPrevious: Boolean,
-    canGoNext: Boolean,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-): Modifier =
-    pointerInput(canGoPrevious, canGoNext) {
-        var accumulated = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { accumulated = 0f },
-            onDragEnd = {
-                if (accumulated > SWIPE_THRESHOLD_PX && canGoPrevious) {
-                    onPrevious()
-                } else if (accumulated < -SWIPE_THRESHOLD_PX && canGoNext) {
-                    onNext()
-                }
-                accumulated = 0f
-            },
-            onHorizontalDrag = { _, dragAmount -> accumulated += dragAmount },
-        )
-    }
-
 @Composable
-private fun TodayHeader(
+private fun DateSelectorHeader(
     title: String,
     state: TodayUiState,
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
-    onJumpToToday: () -> Unit,
+    onOpenCalendar: () -> Unit,
 ) {
-    val showNavigation = state.canGoPrevious || state.canGoNext
-    val isPastDay = state.canGoNext
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Double, vertical = Spacing.OneHalf),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Base),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        if (showNavigation) {
-            SecondaryButton(
-                text = "\u2039",
-                onClick = onPreviousDay,
-                enabled = state.canGoPrevious,
-                contentDescriptionText = stringResource(R.string.today_day_previous),
-                fillWidth = false,
-            )
-        }
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .then(if (isPastDay) Modifier.clickable(onClick = onJumpToToday) else Modifier),
-            horizontalAlignment = if (showNavigation) Alignment.CenterHorizontally else Alignment.Start,
+        SecondaryButton(
+            text = "\u2039",
+            onClick = onPreviousDay,
+            enabled = state.canGoPrevious,
+            contentDescriptionText = stringResource(R.string.today_day_previous),
+            fillWidth = false,
+        )
+        Surface(
+            modifier = Modifier.clip(Shapes.Pill).clickable(enabled = state.todayEpochDay > 0L, onClick = onOpenCalendar),
+            shape = Shapes.Pill,
+            color = Palette.Surface,
+            border = BorderStroke(1.dp, Palette.BorderDefault),
         ) {
             Text(
                 text = title.uppercase(),
-                style = TypeRamp.SectionTitle,
+                style = TypeRamp.Label,
                 color = Palette.OnCanvasHigh,
-                textAlign = if (showNavigation) TextAlign.Center else TextAlign.Start,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = Spacing.Double, vertical = Spacing.Base),
             )
-            if (isPastDay) {
+        }
+        SecondaryButton(
+            text = "\u203A",
+            onClick = onNextDay,
+            enabled = state.canGoNext,
+            contentDescriptionText = stringResource(R.string.today_day_next),
+            fillWidth = false,
+        )
+    }
+}
+
+@Composable
+private fun PillarTabBar(
+    selected: HomePillar,
+    onSelect: (HomePillar) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Base),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        HomePillar.entries.forEach { pillar ->
+            val isSelected = pillar == selected
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable { onSelect(pillar) }
+                        .padding(top = Spacing.Base),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.Base),
+            ) {
                 Text(
-                    text = stringResource(R.string.today_jump_to_today).uppercase(),
+                    text = stringResource(pillar.labelRes).uppercase(),
                     style = TypeRamp.MicroLabel,
-                    color = Palette.PrimaryAction,
+                    color = if (isSelected) Palette.OnCanvasHigh else Palette.OnCanvasMid,
+                )
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth(TAB_INDICATOR_FRACTION)
+                            .height(2.dp)
+                            .background(if (isSelected) Palette.OnCanvasHigh else Color.Transparent),
                 )
             }
-        }
-        if (showNavigation) {
-            SecondaryButton(
-                text = "\u203A",
-                onClick = onNextDay,
-                enabled = state.canGoNext,
-                contentDescriptionText = stringResource(R.string.today_day_next),
-                fillWidth = false,
-            )
         }
     }
 }
@@ -237,7 +273,7 @@ private fun TodayHeader(
 @Composable
 private fun TodayLoadingBody() {
     Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.Wide),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator(
@@ -255,18 +291,20 @@ private fun TodayEmptyBody(
     onOpenSettings: () -> Unit,
 ) {
     val isToday = state.selectedEpochDay == state.todayEpochDay
-    if (!state.hasApiKey && isToday) {
-        SectionCard(title = stringResource(R.string.settings_api_key_section)) {
-            Text(text = stringResource(R.string.today_no_key), style = TypeRamp.Body, color = Palette.OnCanvasMid)
-            PrimaryButton(text = stringResource(R.string.today_setup_key), onClick = onOpenSettings)
+    Column(modifier = Modifier.fillMaxWidth().padding(Spacing.Double)) {
+        if (!state.hasApiKey && isToday) {
+            SectionCard(title = stringResource(R.string.settings_api_key_section)) {
+                Text(text = stringResource(R.string.today_no_key), style = TypeRamp.Body, color = Palette.OnCanvasMid)
+                PrimaryButton(text = stringResource(R.string.today_setup_key), onClick = onOpenSettings)
+            }
+            return
         }
-        return
+        Text(
+            text = stringResource(if (isToday) R.string.today_empty else R.string.today_empty_day),
+            style = TypeRamp.Body,
+            color = Palette.OnCanvasMid,
+        )
     }
-    Text(
-        text = stringResource(if (isToday) R.string.today_empty else R.string.today_empty_day),
-        style = TypeRamp.Body,
-        color = Palette.OnCanvasMid,
-    )
 }
 
 @Composable
@@ -292,17 +330,7 @@ private fun dayTitle(state: TodayUiState): String {
 }
 
 @Composable
-private fun TodayBody(state: TodayUiState) {
-    StatusNotes(state)
-    DialCluster(state)
-    SummaryCard(state.summaryLines)
-    DriversCard(state.drivers)
-    AlertsCard(state.alerts)
-    Spacer(modifier = Modifier.height(Spacing.Base))
-}
-
-@Composable
-private fun StatusNotes(state: TodayUiState) {
+internal fun StatusNotes(state: TodayUiState) {
     val notes = mutableListOf<String>()
     state.stateDateEpochDay?.takeIf { state.fallback }?.let { epochDay ->
         val date = LocalDate.ofEpochDay(epochDay)
@@ -320,7 +348,7 @@ private fun StatusNotes(state: TodayUiState) {
         modifier = Modifier.fillMaxWidth(),
         shape = Shapes.Row,
         color = Palette.Surface,
-        border = BorderStroke(1.dp, Palette.Divider),
+        border = BorderStroke(1.dp, Palette.BorderSubtle),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = Spacing.Double, vertical = Spacing.OneHalf),
@@ -334,56 +362,7 @@ private fun StatusNotes(state: TodayUiState) {
 }
 
 @Composable
-private fun DialCluster(state: TodayUiState) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.Base),
-        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.Base),
-    ) {
-        ProgressDial(
-            progress = (state.recovery ?: 0) / RECOVERY_SCALE,
-            color = recoveryColor(state),
-            valueText = state.recovery?.toString() ?: stringResource(stateLabel(state.recoveryState)),
-            diameter = HERO_DIAMETER,
-            stroke = HERO_STROKE,
-            valueStyle = if (state.recovery != null) TypeRamp.HeroValue else TypeRamp.MetricValue,
-        )
-        Text(
-            text = stringResource(R.string.today_recovery).uppercase(),
-            style = TypeRamp.Label,
-            color = Palette.OnCanvasMid,
-        )
-        Spacer(modifier = Modifier.height(Spacing.Base))
-        SecondaryDialsRow(state)
-    }
-}
-
-@Composable
-private fun SecondaryDialsRow(state: TodayUiState) {
-    val sleepText =
-        state.sleepHours?.let { stringResource(R.string.today_sleep_dial, it) }
-            ?: stringResource(R.string.today_value_missing)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Quintuple),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SmallDial(
-            label = stringResource(R.string.today_strain),
-            progress = (state.strain ?: 0) / STRAIN_SCALE,
-            valueText = state.strain?.toString() ?: stringResource(R.string.today_value_missing),
-            color = Palette.Strain,
-        )
-        SmallDial(
-            label = stringResource(R.string.today_sleep),
-            progress = ((state.sleepHours ?: 0.0) / SLEEP_NEED_HOURS).toFloat(),
-            valueText = sleepText,
-            color = Palette.Sleep,
-        )
-    }
-}
-
-@Composable
-private fun SummaryCard(lines: List<String>) {
+internal fun SummaryCard(lines: List<String>) {
     if (lines.isEmpty()) return
     SectionCard(title = stringResource(R.string.today_summary)) {
         lines.forEach { line ->
@@ -393,7 +372,7 @@ private fun SummaryCard(lines: List<String>) {
 }
 
 @Composable
-private fun DriversCard(drivers: List<RecoveryDriver>) {
+internal fun DriversCard(drivers: List<RecoveryDriver>) {
     if (drivers.isEmpty()) return
     SectionCard(title = stringResource(R.string.today_drivers_title)) {
         drivers.forEach { driver ->
@@ -448,7 +427,7 @@ private fun driverLabel(input: DriverInput): Int =
     }
 
 @Composable
-private fun AlertsCard(alerts: List<TrendAlert>) {
+internal fun AlertsCard(alerts: List<TrendAlert>) {
     if (alerts.isEmpty()) return
     SectionCard(title = stringResource(R.string.today_alerts)) {
         alerts.forEach { alert ->
@@ -458,30 +437,7 @@ private fun AlertsCard(alerts: List<TrendAlert>) {
 }
 
 @Composable
-private fun SmallDial(
-    label: String,
-    progress: Float,
-    valueText: String,
-    color: Color,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.Half),
-    ) {
-        ProgressDial(
-            progress = progress,
-            color = color,
-            valueText = valueText,
-            diameter = SMALL_DIAMETER,
-            stroke = SMALL_STROKE,
-            valueStyle = TypeRamp.MetricValue,
-        )
-        Text(text = label.uppercase(), style = TypeRamp.MicroLabel, color = Palette.OnCanvasMid)
-    }
-}
-
-@Composable
-private fun recoveryColor(state: TodayUiState): Color =
+internal fun recoveryColor(state: TodayUiState): Color =
     when {
         state.recovery == null -> Palette.NoData
         state.recovery >= RECOVERY_HIGH_THRESHOLD -> Palette.RecoveryHigh
@@ -496,7 +452,7 @@ private fun missingLabel(input: MissingInput): Int =
         MissingInput.RESTING_HR -> R.string.today_missing_resting_hr
     }
 
-private fun stateLabel(state: String): Int =
+internal fun stateLabel(state: String): Int =
     when (state) {
         "calibrating" -> R.string.today_state_calibrating
         "partial_day" -> R.string.today_state_partial
@@ -506,14 +462,8 @@ private fun stateLabel(state: String): Int =
 
 private const val CALIBRATION_NIGHTS = 14
 private const val RECOVERY_SCALE = 100f
-private const val STRAIN_SCALE = 100f
-private const val SLEEP_NEED_HOURS = 9.0
 private const val RECOVERY_HIGH_THRESHOLD = 67
 private const val RECOVERY_MEDIUM_THRESHOLD = 34
 private const val MIN_BAR_FRACTION = 0.02f
-private const val SWIPE_THRESHOLD_PX = 140f
+private const val TAB_INDICATOR_FRACTION = 0.7f
 private val DRIVER_BAR_HEIGHT = 6.dp
-private val HERO_DIAMETER = 176.dp
-private val HERO_STROKE = 10.dp
-private val SMALL_DIAMETER = 96.dp
-private val SMALL_STROKE = 6.dp

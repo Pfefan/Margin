@@ -8,6 +8,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -28,6 +30,8 @@ internal data class DayEntity(
     val sleepAvgHeartRate: Double?,
     val sleepAvgStress: Double?,
     val sleepAwakeCount: Int?,
+    val sleepStartEpochMillis: Long? = null,
+    val sleepEndEpochMillis: Long? = null,
     val hrvLastNightAvgMs: Int?,
     val hrvWeeklyAvgMs: Int?,
     val hrvBalancedLowMs: Int?,
@@ -57,6 +61,8 @@ internal data class DayEntity(
                 sleepAvgHeartRate = null,
                 sleepAvgStress = null,
                 sleepAwakeCount = null,
+                sleepStartEpochMillis = null,
+                sleepEndEpochMillis = null,
                 hrvLastNightAvgMs = null,
                 hrvWeeklyAvgMs = null,
                 hrvBalancedLowMs = null,
@@ -219,7 +225,7 @@ internal interface MetaDao {
 
 @Database(
     entities = [DayEntity::class, WorkoutEntity::class, ZoneFloorsEntity::class, JournalEntity::class, MetaEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class MarginDatabase : RoomDatabase() {
@@ -230,6 +236,16 @@ abstract class MarginDatabase : RoomDatabase() {
     internal abstract fun journalDao(): JournalDao
 
     internal abstract fun metaDao(): MetaDao
+
+    companion object {
+        val MIGRATION_1_2: Migration =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE days ADD COLUMN sleepStartEpochMillis INTEGER")
+                    db.execSQL("ALTER TABLE days ADD COLUMN sleepEndEpochMillis INTEGER")
+                }
+            }
+    }
 }
 
 internal object MetaKeys {

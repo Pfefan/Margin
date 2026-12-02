@@ -3,9 +3,11 @@ package app.margin.core.domain.summary
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.HeartRateZones
 import app.margin.core.domain.model.LocalDate
+import app.margin.core.domain.scoring.Baseline
 import app.margin.core.domain.scoring.ScoreConfig
 import app.margin.core.domain.scoring.StrainScorer
 import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.roundToInt
 
 data class TrendAlert(
@@ -16,6 +18,7 @@ data class TrendAlert(
         SLEEP_DEBT,
         FALLING_HRV,
         HARD_DAYS,
+        ILLNESS_SIGNAL,
     }
 }
 
@@ -26,18 +29,65 @@ object TrendAlerts {
     private const val HARD_STREAK = 3
     private const val HRV_FALL_PERCENT = 10
     private const val HRV_TREND_WINDOW = 3
+    private const val ILLNESS_Z_THRESHOLD = 1.5
+    private const val ILLNESS_MIN_SIGNALS = 2
 
     fun compute(
         days: List<Pair<LocalDate, DayMetrics>>,
         zones: HeartRateZones?,
         texts: SummaryTexts = SummaryTexts.English,
+        baseline: Baseline? = null,
     ): List<TrendAlert> {
         if (days.isEmpty()) return emptyList()
         val alerts = mutableListOf<TrendAlert?>()
+        alerts.add(illnessSignalAlert(days.last().second, baseline, texts))
         alerts.add(sleepDebtAlert(days, texts))
         alerts.add(fallingHrvAlert(days, texts))
         alerts.add(hardDaysAlert(days, zones, texts))
         return alerts.filterNotNull()
+    }
+
+    private fun illnessSignalAlert(
+        latest: DayMetrics,
+        baseline: Baseline?,
+        texts: SummaryTexts,
+    ): TrendAlert? {
+        if (baseline == null || baseline.nightCount < ScoreConfig.RECOVERY_Z_MIN_PRIOR_DAYS) return null
+        val signals =
+            listOf(
+                hrvDropped(latest, baseline),
+                rhrSpiked(latest, baseline),
+                respirationElevated(latest, baseline),
+            ).count { it }
+        if (signals < ILLNESS_MIN_SIGNALS) return null
+        return TrendAlert(TrendAlert.Kind.ILLNESS_SIGNAL, texts.alertIllnessSignal(signals))
+    }
+
+    private fun hrvDropped(
+        day: DayMetrics,
+        baseline: Baseline,
+    ): Boolean {
+        val hrv = day.hrv?.lastNightAvgMs?.takeIf { it > 0 } ?: return false
+        val mean = baseline.hrvLogMean ?: return false
+        return (ln(hrv.toDouble()) - mean) / ScoreConfig.hrvStdDev(baseline.nightCount) <= -ILLNESS_Z_THRESHOLD
+    }
+
+    private fun rhrSpiked(
+        day: DayMetrics,
+        baseline: Baseline,
+    ): Boolean {
+        val rhr = day.heartRate?.restingHeartRate ?: return false
+        val mean = baseline.restingHrMean ?: return false
+        return (rhr - mean) / ScoreConfig.rhrStdDev(baseline.nightCount) >= ILLNESS_Z_THRESHOLD
+    }
+
+    private fun respirationElevated(
+        day: DayMetrics,
+        baseline: Baseline,
+    ): Boolean {
+        val resp = day.sleep?.averageRespiration ?: return false
+        val mean = baseline.sleepRespirationMean?.takeIf { it > 0.0 } ?: return false
+        return (resp - mean) / ScoreConfig.SLEEP_RESPIRATION_STD_DEV_FLOOR_BREATHS >= ILLNESS_Z_THRESHOLD
     }
 
     private fun sleepDebtAlert(

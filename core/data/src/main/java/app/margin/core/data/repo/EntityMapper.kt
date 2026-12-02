@@ -59,6 +59,8 @@ internal object EntityMapper {
             averageHeartRate = sleepAvgHeartRate,
             averageSleepStress = sleepAvgStress,
             awakeCount = sleepAwakeCount,
+            sleepStartEpochMillis = sleepStartEpochMillis,
+            sleepEndEpochMillis = sleepEndEpochMillis,
         )
     }
 

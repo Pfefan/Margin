@@ -7,6 +7,8 @@ import app.margin.core.data.repo.DayRepository
 import app.margin.core.data.repo.KeyRepository
 import app.margin.core.data.sync.SyncScheduler
 import app.margin.core.data.sync.SyncState
+import app.margin.core.domain.insights.BodyBatteryDrainSummary
+import app.margin.core.domain.insights.NocturnalHrSummary
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.JournalDay
 import app.margin.core.domain.model.LocalDate
@@ -45,12 +47,47 @@ data class RecoveryDriver(
     val score: Int,
 )
 
+data class WorkoutSummaryUi(
+    val name: String?,
+    val durationMinutes: Int,
+    val trainingLoad: Int?,
+    val aerobicTe: Double?,
+    val zoneSeconds: List<Int>,
+)
+
+data class SleepStagesUi(
+    val awakeMinutes: Int,
+    val lightMinutes: Int,
+    val remMinutes: Int,
+    val deepMinutes: Int,
+    val restorativePercent: Int?,
+    val efficiencyPercent: Int?,
+    val awakeCount: Int?,
+    val averageRespiration: Double?,
+)
+
+data class KeyMetricsUi(
+    val hrvMs: Int? = null,
+    val hrvDeltaPercent: Int? = null,
+    val rhrBpm: Int? = null,
+    val rhrDeltaBpm: Int? = null,
+    val bodyBatteryAtWake: Int? = null,
+    val steps: Int? = null,
+)
+
 data class TodayUiState(
     val recovery: Int? = null,
     val recoveryState: String = "no_data",
     val strain: Int? = null,
+    val strain21: Double? = null,
+    val optimalStrainLow: Double? = null,
+    val optimalStrainHigh: Double? = null,
     val strainState: String = "no_data",
     val sleepHours: Double? = null,
+    val sleepNeedHours: Double? = null,
+    val sleepPerformancePercent: Int? = null,
+    val sleepStages: SleepStagesUi? = null,
+    val keyMetrics: KeyMetricsUi = KeyMetricsUi(),
     val summaryLines: List<String> = emptyList(),
     val alerts: List<TrendAlert> = emptyList(),
     val calibrating: Boolean = false,
@@ -60,6 +97,11 @@ data class TodayUiState(
     val nightsAvailable: Int = 0,
     val missing: List<MissingInput> = emptyList(),
     val drivers: List<RecoveryDriver> = emptyList(),
+    val workouts: List<WorkoutSummaryUi> = emptyList(),
+    val nocturnalHr: NocturnalHrSummary? = null,
+    val bodyBatteryDrain: BodyBatteryDrainSummary? = null,
+    val recentRecoveryPoints: List<Pair<Long, Int>> = emptyList(),
+    val calendarRecoveryByDay: Map<Long, Int> = emptyMap(),
     val selectedEpochDay: Long = 0L,
     val todayEpochDay: Long = 0L,
     val canGoPrevious: Boolean = false,
@@ -74,6 +116,7 @@ internal data class TodayActions(
     val onPreviousDay: () -> Unit = {},
     val onNextDay: () -> Unit = {},
     val onJumpToToday: () -> Unit = {},
+    val onSelectDate: (Long) -> Unit = {},
     val onSyncNow: () -> Unit = {},
 )
 
@@ -101,6 +144,7 @@ class TodayViewModel
             val journals: Map<Long, JournalDay>,
             val earliestSignalEpochDay: Long?,
             val hasApiKey: Boolean,
+            val calendarScores: Map<Long, Int>,
         )
 
         init {
@@ -117,7 +161,8 @@ class TodayViewModel
                             val journals = journalList.associateBy { it.calendarDate.epochDay }
                             val earliest = days.filter { it.hasAnySignal }.minOfOrNull { it.calendarDate.epochDay }
                             val hasKey = keyRepository.hasApiKey()
-                            HistorySnapshot(today, days, journals, earliest, hasKey)
+                            val calendar = TodayStateBuilder.calendarScores(days, journals)
+                            HistorySnapshot(today, days, journals, earliest, hasKey, calendar)
                         }
                     }
 
@@ -147,6 +192,13 @@ class TodayViewModel
             selectedOffset.value = 0
         }
 
+        fun selectDate(epochDay: Long) {
+            val today = _state.value.todayEpochDay
+            if (today <= 0L) return
+            val offset = (epochDay - today).toInt().coerceAtMost(0)
+            selectedOffset.value = offset
+        }
+
         fun syncNow() {
             if (_state.value.isSyncing) return
             syncScheduler.triggerManualSync()
@@ -173,7 +225,7 @@ class TodayViewModel
                         .language,
                 )
             return TodayStateBuilder
-                .build(snapshot.today, snapshot.days, snapshot.journals, texts, selected)
+                .build(snapshot.today, snapshot.days, snapshot.journals, texts, selected, snapshot.calendarScores)
                 .copy(
                     selectedEpochDay = selected.epochDay,
                     todayEpochDay = snapshot.today.epochDay,

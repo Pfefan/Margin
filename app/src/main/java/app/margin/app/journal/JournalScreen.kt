@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import app.margin.app.R
+import app.margin.core.design.components.DivergingImpactBar
 import app.margin.core.design.components.EdgeToEdgeScaffold
 import app.margin.core.design.components.PrimaryButton
 import app.margin.core.design.components.SecondaryButton
@@ -45,6 +46,7 @@ import app.margin.core.design.theme.Shapes
 import app.margin.core.design.theme.Spacing
 import app.margin.core.design.theme.TypeRamp
 import app.margin.core.domain.journal.JournalCorrelations
+import app.margin.core.domain.journal.MorningRatingCalibration
 import app.margin.core.domain.model.HabitEntry
 import app.margin.core.domain.model.JournalHabit
 import app.margin.core.domain.model.LocalDate
@@ -113,6 +115,7 @@ internal fun JournalScreenContent(
                         }
                     },
                 )
+                CalibrationCard(state)
                 CorrelationsCard(state)
             }
             SnackbarHost(
@@ -157,6 +160,44 @@ private fun JournalHeader(
 }
 
 @Composable
+private fun CalibrationCard(state: JournalUiState) {
+    SectionCard(title = stringResource(R.string.journal_calibration_section)) {
+        if (!state.calibrationReady) {
+            Text(
+                text =
+                    stringResource(
+                        R.string.journal_calibration_progress,
+                        state.calibrationCount,
+                        MorningRatingCalibration.MIN_RATED_DAYS,
+                    ),
+                style = TypeRamp.Body,
+                color = Palette.OnCanvasMid,
+            )
+            return@SectionCard
+        }
+        state.calibrationBuckets.forEachIndexed { index, bucket ->
+            if (index > 0) HorizontalDivider(color = Palette.Divider)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.journal_calibration_row, bucket.rating),
+                    style = TypeRamp.Body,
+                    color = Palette.OnCanvasHigh,
+                )
+                Text(
+                    text = stringResource(R.string.journal_calibration_recovery, bucket.meanRecovery, bucket.count),
+                    style = TypeRamp.MetricValueSmall,
+                    color = Palette.Recovery,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun CorrelationsCard(state: JournalUiState) {
     SectionCard(title = stringResource(R.string.journal_correlations_section)) {
         when {
@@ -168,8 +209,18 @@ private fun CorrelationsCard(state: JournalUiState) {
                 )
             }
 
-            state.correlationLines.isEmpty() -> {
+            state.correlationBars.isEmpty() && state.correlationLines.isEmpty() -> {
                 Text(text = stringResource(R.string.journal_correlations_none), style = TypeRamp.Body, color = Palette.OnCanvasMid)
+            }
+
+            state.correlationBars.isNotEmpty() -> {
+                state.correlationBars.forEach { bar ->
+                    DivergingImpactBar(
+                        label = habitLabel(bar.habit),
+                        deltaPoints = bar.deltaPoints,
+                        sampleCount = bar.sampleCount,
+                    )
+                }
             }
 
             else -> {

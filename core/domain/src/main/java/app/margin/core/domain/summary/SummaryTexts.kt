@@ -32,6 +32,8 @@ interface SummaryTexts {
 
     fun alertHardDays(days: Int): String
 
+    fun alertIllnessSignal(signals: Int): String
+
     fun correlation(
         habit: JournalHabit,
         points: Int,
@@ -78,6 +80,9 @@ private object EnglishTexts : SummaryTexts {
     override fun alertFallingHrv(percent: Int) = "Overnight HRV has fallen $percent% over the last few nights."
 
     override fun alertHardDays(days: Int) = "$days hard days in a row; consider a recovery day."
+
+    override fun alertIllnessSignal(signals: Int) =
+        "$signals of 3 recovery markers (HRV, resting HR, breathing) are off baseline — possible strain or illness."
 
     override fun correlation(
         habit: JournalHabit,
@@ -127,6 +132,9 @@ private object GermanTexts : SummaryTexts {
     override fun alertFallingHrv(percent: Int) = "Die nächtliche HRV ist in den letzten Nächten um $percent % gefallen."
 
     override fun alertHardDays(days: Int) = "$days harte Tage in Folge; plane einen Erholungstag ein."
+
+    override fun alertIllnessSignal(signals: Int) =
+        "$signals von 3 Erholungswerten (HRV, Ruhepuls, Atmung) weichen deutlich ab – mögliche Belastung oder Krankheit."
 
     override fun correlation(
         habit: JournalHabit,

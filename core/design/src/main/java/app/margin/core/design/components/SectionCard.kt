@@ -36,7 +36,7 @@ fun SectionCard(
                 .semantics { contentDescription = contentDescriptionText },
         shape = Shapes.Card,
         color = Palette.Surface,
-        border = BorderStroke(1.dp, Palette.Divider),
+        border = BorderStroke(1.dp, Palette.BorderSubtle),
     ) {
         Column(
             modifier = Modifier.padding(Spacing.Double),

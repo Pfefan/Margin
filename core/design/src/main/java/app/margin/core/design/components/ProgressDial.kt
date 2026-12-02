@@ -39,6 +39,7 @@ fun ProgressDial(
     diameter: Dp = DEFAULT_DIAMETER,
     stroke: Dp = DEFAULT_STROKE,
     goalProgress: Float? = null,
+    optimalRange: ClosedFloatingPointRange<Float>? = null,
     valueStyle: TextStyle = TypeRamp.GaugeValue,
 ) {
     var firstLoad by remember { mutableStateOf(true) }
@@ -57,7 +58,7 @@ fun ProgressDial(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.size(diameter)) {
-            drawDialArcs(animated, color, stroke.toPx(), goalProgress)
+            drawDialArcs(animated, color, stroke.toPx(), goalProgress, optimalRange)
         }
         Text(text = valueText, style = valueStyle, color = Palette.OnCanvasHigh)
     }
@@ -68,6 +69,7 @@ private fun DrawScope.drawDialArcs(
     color: Color,
     strokePx: Float,
     goalProgress: Float?,
+    optimalRange: ClosedFloatingPointRange<Float>?,
 ) {
     val inset = strokePx / 2
     val canvas =
@@ -82,12 +84,29 @@ private fun DrawScope.drawDialArcs(
     if (sweep <= 0f) {
         drawTrackArc(canvas, startAngle, GaugeGeometry.FULL_CIRCLE_DEGREES)
     } else {
-        drawProgressArc(canvas, color, startAngle, sweep)
         val trackStart = startAngle + sweep + gap
         val trackSweep = (1f - animated) * GaugeGeometry.FULL_CIRCLE_DEGREES - gap * 2f
         if (trackSweep > 0f) {
             drawTrackArc(canvas, trackStart, trackSweep)
         }
+    }
+    optimalRange?.let { range ->
+        val optStart = startAngle + range.start.coerceIn(0f, 1f) * GaugeGeometry.FULL_CIRCLE_DEGREES
+        val optSweep = (range.endInclusive.coerceIn(0f, 1f) - range.start.coerceIn(0f, 1f)) * GaugeGeometry.FULL_CIRCLE_DEGREES
+        if (optSweep > 0f) {
+            drawArc(
+                color = Palette.OptimalBand,
+                startAngle = optStart,
+                sweepAngle = optSweep,
+                useCenter = false,
+                topLeft = canvas.topLeft,
+                size = canvas.arcSize,
+                style = Stroke(width = canvas.strokePx, cap = StrokeCap.Butt),
+            )
+        }
+    }
+    if (sweep > 0f) {
+        drawProgressArc(canvas, color, startAngle, sweep)
     }
     goalProgress?.let { goal -> drawGoalTick(canvas, startAngle, goal) }
 }

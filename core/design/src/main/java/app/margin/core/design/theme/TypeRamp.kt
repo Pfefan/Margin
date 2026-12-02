@@ -92,6 +92,7 @@ object TypeRamp {
             fontWeight = FontWeight.Bold,
             fontSize = 64.sp,
             lineHeight = 72.sp,
+            fontFeatureSettings = "tnum",
         )
     val GaugeValue =
         TextStyle(
@@ -99,13 +100,15 @@ object TypeRamp {
             fontWeight = FontWeight.Bold,
             fontSize = 34.sp,
             lineHeight = 40.sp,
+            fontFeatureSettings = "tnum",
         )
     val MetricValue =
         TextStyle(
             fontFamily = Fonts.Numbers,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 20.sp,
-            lineHeight = 24.sp,
+            fontSize = 22.sp,
+            lineHeight = 26.sp,
+            fontFeatureSettings = "tnum",
         )
     val MetricValueSmall =
         TextStyle(
@@ -113,6 +116,7 @@ object TypeRamp {
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,
             lineHeight = 19.sp,
+            fontFeatureSettings = "tnum",
         )
 }
 

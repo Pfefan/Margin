@@ -11,17 +11,21 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,17 +33,21 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.margin.app.journal.JournalScreen
 import app.margin.app.settings.SettingsScreen
 import app.margin.app.today.TodayScreen
+import app.margin.app.trends.TrendsScreen
 import app.margin.core.design.theme.MarginTheme
 import app.margin.core.design.theme.Motion
 import app.margin.core.design.theme.Palette
+import app.margin.core.design.theme.Shapes
+import app.margin.core.design.theme.Spacing
 import app.margin.core.design.theme.TypeRamp
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.LocalDate
@@ -49,6 +57,7 @@ private enum class AppScreen(
     val iconRes: Int,
 ) {
     TODAY(R.string.nav_today, R.drawable.ic_nav_today),
+    TRENDS(R.string.nav_trends, R.drawable.ic_nav_trends),
     JOURNAL(R.string.nav_journal, R.drawable.ic_nav_journal),
     SETTINGS(R.string.nav_settings, R.drawable.ic_nav_settings),
 }
@@ -78,7 +87,7 @@ private fun MarginAppScaffold() {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Palette.Canvas,
-        bottomBar = { MarginBottomBar(current = screen, onSelect = { screen = it }) },
+        bottomBar = { FloatingBottomNavBar(current = screen, onSelect = { screen = it }) },
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
             AnimatedContent(
@@ -98,6 +107,10 @@ private fun MarginAppScaffold() {
                         )
                     }
 
+                    AppScreen.TRENDS -> {
+                        TrendsScreen(includeBottomInset = false)
+                    }
+
                     AppScreen.JOURNAL -> {
                         JournalScreen(
                             targetEpochDay = selectedEpochDay,
@@ -115,43 +128,55 @@ private fun MarginAppScaffold() {
 }
 
 @Composable
-private fun MarginBottomBar(
+private fun FloatingBottomNavBar(
     current: AppScreen,
     onSelect: (AppScreen) -> Unit,
 ) {
-    Column {
-        HorizontalDivider(color = Palette.Divider, thickness = 1.dp)
-        NavigationBar(
-            containerColor = Palette.Canvas,
-            tonalElevation = 0.dp,
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = Spacing.Double, vertical = Spacing.Base),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = Palette.Surface,
+            border = BorderStroke(1.dp, Palette.BorderSubtle),
+            shadowElevation = 8.dp,
         ) {
-            AppScreen.entries.forEach { destination ->
-                val selected = destination == current
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onSelect(destination) },
-                    icon = {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Base, vertical = Spacing.Base),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppScreen.entries.forEach { destination ->
+                    val selected = destination == current
+                    val tint = if (selected) Palette.OnCanvasHigh else Palette.OnCanvasMid
+                    Column(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .clip(Shapes.Pill)
+                                .clickable { onSelect(destination) }
+                                .padding(vertical = Spacing.Half),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Hair),
+                    ) {
                         Icon(
                             painter = painterResource(destination.iconRes),
                             contentDescription = stringResource(destination.labelRes),
-                            modifier = Modifier.size(24.dp),
+                            tint = tint,
+                            modifier = Modifier.size(22.dp),
                         )
-                    },
-                    label = {
                         Text(
                             text = stringResource(destination.labelRes).uppercase(),
                             style = TypeRamp.MicroLabel,
+                            color = tint,
                         )
-                    },
-                    colors =
-                        NavigationBarItemDefaults.colors(
-                            selectedIconColor = Palette.PrimaryAction,
-                            selectedTextColor = Palette.PrimaryAction,
-                            unselectedIconColor = Palette.OnCanvasMid,
-                            unselectedTextColor = Palette.OnCanvasMid,
-                            indicatorColor = Color.Transparent,
-                        ),
-                )
+                    }
+                }
             }
         }
     }

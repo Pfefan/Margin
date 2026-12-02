@@ -6,6 +6,8 @@ import app.margin.app.di.IoDispatcher
 import app.margin.core.data.repo.DayRepository
 import app.margin.core.domain.journal.CorrelationState
 import app.margin.core.domain.journal.JournalCorrelations
+import app.margin.core.domain.journal.MorningRatingCalibration
+import app.margin.core.domain.journal.RatingBucket
 import app.margin.core.domain.model.HabitEntry
 import app.margin.core.domain.model.JournalDay
 import app.margin.core.domain.model.JournalHabit
@@ -23,6 +25,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class CorrelationBarUi(
+    val habit: JournalHabit,
+    val deltaPoints: Int,
+    val sampleCount: Int,
+)
+
 data class JournalUiState(
     val date: LocalDate = LocalDate(0L),
     val entries: Map<JournalHabit, HabitEntry> = emptyMap(),
@@ -30,6 +38,10 @@ data class JournalUiState(
     val entryCount: Int = 0,
     val correlationsReady: Boolean = false,
     val correlationLines: List<String> = emptyList(),
+    val correlationBars: List<CorrelationBarUi> = emptyList(),
+    val calibrationCount: Int = 0,
+    val calibrationReady: Boolean = false,
+    val calibrationBuckets: List<RatingBucket> = emptyList(),
 )
 
 interface JournalEvents {
@@ -66,22 +78,24 @@ class JournalViewModel
                         morningRating = existing?.morningRating,
                     )
                 }
-                val correlations = correlationState(date)
+                val from = date.epochDay - CORRELATION_HISTORY_DAYS
+                val days = dayRepository.daysBetween(from, date.epochDay)
+                val journals = dayRepository.journalsBetween(from, date.epochDay).associateBy { it.calendarDate.epochDay }
+                val paired = days.map { it to journals[it.calendarDate.epochDay] }
+                val correlations = JournalCorrelations.compute(paired)
+                val calibration = MorningRatingCalibration.compute(paired)
                 _state.update {
                     it.copy(
                         entryCount = correlations.entryCount,
                         correlationsReady = correlations.ready,
                         correlationLines = correlationLines(correlations),
+                        correlationBars = correlationBars(correlations),
+                        calibrationCount = calibration.ratedCount,
+                        calibrationReady = calibration.ready,
+                        calibrationBuckets = calibration.buckets,
                     )
                 }
             }
-        }
-
-        private suspend fun correlationState(today: LocalDate): CorrelationState {
-            val from = today.epochDay - CORRELATION_HISTORY_DAYS
-            val days = dayRepository.daysBetween(from, today.epochDay)
-            val journals = dayRepository.journalsBetween(from, today.epochDay).associateBy { it.calendarDate.epochDay }
-            return JournalCorrelations.compute(days.map { it to journals[it.calendarDate.epochDay] })
         }
 
         private fun correlationLines(state: CorrelationState): List<String> {
@@ -91,6 +105,12 @@ class JournalViewModel
                 .sortedByDescending { abs(it.delta) }
                 .map { texts.correlation(it.habit, abs(it.delta).roundToInt(), it.delta > 0, it.sampleCount) }
         }
+
+        private fun correlationBars(state: CorrelationState): List<CorrelationBarUi> =
+            state.correlations
+                .filter { it.isMeaningful }
+                .sortedByDescending { abs(it.delta) }
+                .map { CorrelationBarUi(it.habit, it.delta.roundToInt(), it.sampleCount) }
 
         override fun onToggleHabit(habit: JournalHabit) {
             _state.update { current ->
