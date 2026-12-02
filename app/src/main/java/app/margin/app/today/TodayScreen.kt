@@ -81,6 +81,8 @@ fun TodayScreen(
                 onJumpToToday = viewModel::jumpToToday,
                 onSelectDate = viewModel::selectDate,
                 onSyncNow = viewModel::syncNow,
+                onSelectSleepGoal = viewModel::selectSleepGoal,
+                onAdjustWakeMinutes = viewModel::adjustWakeMinutes,
             ),
         includeBottomInset = includeBottomInset,
     )
@@ -104,6 +106,7 @@ internal fun TodayScreenContent(
 ) {
     val haptics = LocalHapticFeedback.current
     var showCalendar by remember { mutableStateOf(false) }
+    var selectedWorkout by remember { mutableStateOf<WorkoutSummaryUi?>(null) }
     val pagerState = rememberPagerState(pageCount = { HomePillar.entries.size })
     val scope = rememberCoroutineScope()
     val navigateToPillar: (HomePillar) -> Unit = { target ->
@@ -141,31 +144,45 @@ internal fun TodayScreenContent(
                     },
                 )
                 HorizontalDivider(color = Palette.Divider, thickness = 1.dp)
-                TodayBody(state, pagerState, actions.onOpenSettings, navigateToPillar)
+                TodayBody(state, pagerState, actions, navigateToPillar) { selectedWorkout = it }
             }
         }
     }
 
     if (showCalendar && state.todayEpochDay > 0L) {
-        CalendarSheet(
-            selectedEpochDay = state.selectedEpochDay,
-            todayEpochDay = state.todayEpochDay,
-            recoveryByDay = state.calendarRecoveryByDay,
-            onSelectDate = { epoch ->
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                actions.onSelectDate(epoch)
-            },
-            onDismiss = { showCalendar = false },
-        )
+        TodayCalendarOverlay(state, actions.onSelectDate) { showCalendar = false }
     }
+    selectedWorkout?.let { workout ->
+        WorkoutDetailSheet(workout = workout, onDismiss = { selectedWorkout = null })
+    }
+}
+
+@Composable
+private fun TodayCalendarOverlay(
+    state: TodayUiState,
+    onSelectDate: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    CalendarSheet(
+        selectedEpochDay = state.selectedEpochDay,
+        todayEpochDay = state.todayEpochDay,
+        recoveryByDay = state.calendarRecoveryByDay,
+        onSelectDate = { epoch ->
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onSelectDate(epoch)
+        },
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable
 private fun TodayBody(
     state: TodayUiState,
     pagerState: androidx.compose.foundation.pager.PagerState,
-    onOpenSettings: () -> Unit,
+    actions: TodayActions,
     onSelectPillar: (HomePillar) -> Unit,
+    onSelectWorkout: (WorkoutSummaryUi) -> Unit,
 ) {
     when {
         state.isLoading -> {
@@ -173,16 +190,16 @@ private fun TodayBody(
         }
 
         state.emptyDay -> {
-            TodayEmptyBody(state, onOpenSettings)
+            TodayEmptyBody(state, actions.onOpenSettings)
         }
 
         else -> {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 when (HomePillar.entries[page]) {
-                    HomePillar.OVERVIEW -> OverviewPillar(state, onSelectPillar)
-                    HomePillar.SLEEP -> SleepPillar(state)
+                    HomePillar.OVERVIEW -> OverviewPillar(state, onSelectPillar, onSelectWorkout)
+                    HomePillar.SLEEP -> SleepPillar(state, actions.onSelectSleepGoal, actions.onAdjustWakeMinutes)
                     HomePillar.RECOVERY -> RecoveryPillar(state)
-                    HomePillar.STRAIN -> StrainPillar(state)
+                    HomePillar.STRAIN -> StrainPillar(state, onSelectWorkout)
                 }
             }
         }

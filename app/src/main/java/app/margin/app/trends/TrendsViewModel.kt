@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.margin.app.di.IoDispatcher
 import app.margin.core.data.repo.DayRepository
+import app.margin.core.domain.insights.WeeklyReviewAnalyzer
+import app.margin.core.domain.insights.WeeklyReviewSummary
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.JournalDay
 import app.margin.core.domain.scoring.BaselineBuilder
@@ -11,6 +13,7 @@ import app.margin.core.domain.scoring.RecoveryScorer
 import app.margin.core.domain.scoring.StrainScorer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
+import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +51,7 @@ data class TrendsUiState(
     val average: Double? = null,
     val min: Double? = null,
     val max: Double? = null,
+    val weeklyReview: WeeklyReviewSummary? = null,
     val isLoading: Boolean = true,
 )
 
@@ -69,6 +73,7 @@ class TrendsViewModel
             val todayEpochDay: Long,
             val days: List<DayMetrics>,
             val journals: Map<Long, JournalDay>,
+            val weeklyReview: WeeklyReviewSummary?,
         )
 
         init {
@@ -104,7 +109,12 @@ class TrendsViewModel
             val from = today - HISTORY_WINDOW_DAYS
             val days = dayRepository.daysBetween(from, today).filter { it.hasAnySignal }
             val journals = dayRepository.journalsBetween(from, today).associateBy { it.calendarDate.epochDay }
-            cachedHistory.value = HistoryData(today, days, journals)
+            val zoneOffsetSeconds =
+                clock.zone.rules
+                    .getOffset(Instant.now(clock))
+                    .totalSeconds
+            val weeklyReview = WeeklyReviewAnalyzer.analyze(days, journals, today, zoneOffsetSeconds)
+            cachedHistory.value = HistoryData(today, days, journals, weeklyReview)
         }
 
         private fun buildUiState(
@@ -127,6 +137,7 @@ class TrendsViewModel
                 average = values.takeIf { it.isNotEmpty() }?.average(),
                 min = values.minOrNull(),
                 max = values.maxOrNull(),
+                weeklyReview = history.weeklyReview,
                 isLoading = false,
             )
         }

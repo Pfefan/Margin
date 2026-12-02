@@ -8,7 +8,11 @@ import app.margin.core.data.repo.KeyRepository
 import app.margin.core.data.sync.SyncScheduler
 import app.margin.core.data.sync.SyncState
 import app.margin.core.domain.insights.BodyBatteryDrainSummary
+import app.margin.core.domain.insights.GuidanceItem
 import app.margin.core.domain.insights.NocturnalHrSummary
+import app.margin.core.domain.insights.SleepGoalMode
+import app.margin.core.domain.insights.SleepPlanSummary
+import app.margin.core.domain.journal.JournalCorrelations
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.JournalDay
 import app.margin.core.domain.model.LocalDate
@@ -16,6 +20,7 @@ import app.margin.core.domain.summary.SummaryTexts
 import app.margin.core.domain.summary.TrendAlert
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
+import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,6 +57,8 @@ data class WorkoutSummaryUi(
     val durationMinutes: Int,
     val trainingLoad: Int?,
     val aerobicTe: Double?,
+    val anaerobicTe: Double? = null,
+    val bodyBatteryDrain: Int? = null,
     val zoneSeconds: List<Int>,
 )
 
@@ -87,6 +94,8 @@ data class TodayUiState(
     val sleepNeedHours: Double? = null,
     val sleepPerformancePercent: Int? = null,
     val sleepStages: SleepStagesUi? = null,
+    val sleepPlan: SleepPlanSummary? = null,
+    val guidance: List<GuidanceItem> = emptyList(),
     val keyMetrics: KeyMetricsUi = KeyMetricsUi(),
     val summaryLines: List<String> = emptyList(),
     val alerts: List<TrendAlert> = emptyList(),
@@ -118,6 +127,8 @@ internal data class TodayActions(
     val onJumpToToday: () -> Unit = {},
     val onSelectDate: (Long) -> Unit = {},
     val onSyncNow: () -> Unit = {},
+    val onSelectSleepGoal: (SleepGoalMode) -> Unit = {},
+    val onAdjustWakeMinutes: (Int) -> Unit = {},
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -137,6 +148,8 @@ class TodayViewModel
 
         // 0 is today, -1 is yesterday, and so on.
         private val selectedOffset = MutableStateFlow(0)
+        private val sleepGoal = MutableStateFlow(SleepGoalMode.PERFORM)
+        private val targetWakeMinutes = MutableStateFlow(DEFAULT_WAKE_MINUTES)
 
         private data class HistorySnapshot(
             val today: LocalDate,
@@ -145,6 +158,7 @@ class TodayViewModel
             val earliestSignalEpochDay: Long?,
             val hasApiKey: Boolean,
             val calendarScores: Map<Long, Int>,
+            val correlations: List<app.margin.core.domain.journal.CorrelationResult>,
         )
 
         init {
@@ -162,7 +176,11 @@ class TodayViewModel
                             val earliest = days.filter { it.hasAnySignal }.minOfOrNull { it.calendarDate.epochDay }
                             val hasKey = keyRepository.hasApiKey()
                             val calendar = TodayStateBuilder.calendarScores(days, journals)
-                            HistorySnapshot(today, days, journals, earliest, hasKey, calendar)
+                            val correlations =
+                                JournalCorrelations
+                                    .compute(days.map { it to journals[it.calendarDate.epochDay] })
+                                    .correlations
+                            HistorySnapshot(today, days, journals, earliest, hasKey, calendar, correlations)
                         }
                     }
 
@@ -170,8 +188,10 @@ class TodayViewModel
                     historyFlow,
                     selectedOffset,
                     syncScheduler.manualSyncState(),
-                ) { snapshot, offset, syncState ->
-                    buildState(snapshot, offset, syncState == SyncState.RUNNING)
+                    sleepGoal,
+                    targetWakeMinutes,
+                ) { snapshot, offset, syncState, goal, wakeMins ->
+                    buildState(snapshot, offset, syncState == SyncState.RUNNING, goal, wakeMins)
                 }.collect { newState -> _state.value = newState }
             }
         }
@@ -212,10 +232,20 @@ class TodayViewModel
             if (selectedOffset.value < 0) selectedOffset.value += 1
         }
 
+        fun selectSleepGoal(goal: SleepGoalMode) {
+            sleepGoal.value = goal
+        }
+
+        fun adjustWakeMinutes(deltaMinutes: Int) {
+            targetWakeMinutes.value = Math.floorMod(targetWakeMinutes.value + deltaMinutes, MINUTES_PER_DAY)
+        }
+
         private fun buildState(
             snapshot: HistorySnapshot,
             offset: Int,
             isSyncing: Boolean,
+            goal: SleepGoalMode,
+            wakeMinutes: Int,
         ): TodayUiState {
             val selected = snapshot.today + offset
             val texts =
@@ -224,8 +254,19 @@ class TodayViewModel
                         .getDefault()
                         .language,
                 )
+            val zoneOffsetSeconds =
+                clock.zone.rules
+                    .getOffset(Instant.now(clock))
+                    .totalSeconds
+            val options =
+                TodayBuildOptions(
+                    sleepGoal = goal,
+                    targetWakeMinutes = wakeMinutes,
+                    zoneOffsetSeconds = zoneOffsetSeconds,
+                    correlations = snapshot.correlations,
+                )
             return TodayStateBuilder
-                .build(snapshot.today, snapshot.days, snapshot.journals, texts, selected, snapshot.calendarScores)
+                .build(snapshot.today, snapshot.days, snapshot.journals, texts, selected, snapshot.calendarScores, options)
                 .copy(
                     selectedEpochDay = selected.epochDay,
                     todayEpochDay = snapshot.today.epochDay,
@@ -235,5 +276,10 @@ class TodayViewModel
                     hasApiKey = snapshot.hasApiKey,
                     isSyncing = isSyncing,
                 )
+        }
+
+        companion object {
+            private const val DEFAULT_WAKE_MINUTES = 7 * 60
+            private const val MINUTES_PER_DAY = 1440
         }
     }

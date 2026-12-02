@@ -42,6 +42,7 @@ import java.time.format.DateTimeFormatter
 internal fun OverviewPillar(
     state: TodayUiState,
     onSelectPillar: (HomePillar) -> Unit,
+    onSelectWorkout: (WorkoutSummaryUi) -> Unit = {},
 ) {
     Column(
         modifier =
@@ -53,9 +54,10 @@ internal fun OverviewPillar(
     ) {
         StatusNotes(state)
         ScoreGaugeRow(state, onSelectPillar)
+        DailyGuidanceCard(state.guidance)
         KeyMetricsGrid(state.keyMetrics)
         SummaryCard(state.summaryLines)
-        WorkoutsCard(state.workouts)
+        WorkoutsCard(state.workouts, onSelectWorkout)
         AlertsCard(state.alerts)
         Spacer(modifier = Modifier.height(Spacing.Triple))
     }
@@ -186,7 +188,11 @@ private fun formatLowerIsBetterDelta(
     }
 
 @Composable
-internal fun SleepPillar(state: TodayUiState) {
+internal fun SleepPillar(
+    state: TodayUiState,
+    onSelectSleepGoal: (app.margin.core.domain.insights.SleepGoalMode) -> Unit = {},
+    onAdjustWakeMinutes: (Int) -> Unit = {},
+) {
     val perf = state.sleepPerformancePercent
     val valueText = perf?.let { "$it%" } ?: stringResource(R.string.today_value_missing)
     Column(
@@ -219,6 +225,7 @@ internal fun SleepPillar(state: TodayUiState) {
                 )
             }
         }
+        state.sleepPlan?.let { SleepPlannerCard(it, onSelectSleepGoal, onAdjustWakeMinutes) }
         state.sleepStages?.let { SleepStagesCard(it) }
         DerivedSignalsCard(nocturnalHr = state.nocturnalHr, bodyBatteryDrain = null)
         Spacer(modifier = Modifier.height(Spacing.Triple))
@@ -350,7 +357,10 @@ internal fun RecoveryPillar(state: TodayUiState) {
 }
 
 @Composable
-internal fun StrainPillar(state: TodayUiState) {
+internal fun StrainPillar(
+    state: TodayUiState,
+    onSelectWorkout: (WorkoutSummaryUi) -> Unit = {},
+) {
     val locale = LocalLocale.current.platformLocale
     val strain21 = state.strain21
     val valueText = strain21?.let { String.format(locale, "%.1f", it) } ?: stringResource(R.string.today_value_missing)
@@ -394,7 +404,7 @@ internal fun StrainPillar(state: TodayUiState) {
                 )
             }
         }
-        WorkoutsCard(state.workouts)
+        WorkoutsCard(state.workouts, onSelectWorkout)
         DerivedSignalsCard(nocturnalHr = null, bodyBatteryDrain = state.bodyBatteryDrain)
         Spacer(modifier = Modifier.height(Spacing.Triple))
     }

@@ -1,12 +1,14 @@
 package app.margin.app.today
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,25 +29,39 @@ import app.margin.core.domain.insights.HrDipTiming
 import app.margin.core.domain.insights.NocturnalHrSummary
 
 @Composable
-internal fun WorkoutsCard(workouts: List<WorkoutSummaryUi>) {
+internal fun WorkoutsCard(
+    workouts: List<WorkoutSummaryUi>,
+    onSelectWorkout: (WorkoutSummaryUi) -> Unit = {},
+) {
     if (workouts.isEmpty()) return
     SectionCard(title = stringResource(R.string.today_workouts_title)) {
         workouts.forEachIndexed { index, workout ->
             if (index > 0) HorizontalDivider(color = Palette.Divider)
-            WorkoutRow(workout)
+            WorkoutRow(workout, onClick = { onSelectWorkout(workout) })
         }
     }
 }
 
 @Composable
-private fun WorkoutRow(workout: WorkoutSummaryUi) {
+private fun WorkoutRow(
+    workout: WorkoutSummaryUi,
+    onClick: () -> Unit,
+) {
     val meta =
         buildList {
             add(stringResource(R.string.today_workout_minutes, workout.durationMinutes))
             workout.trainingLoad?.let { add(stringResource(R.string.today_workout_load, it)) }
             workout.aerobicTe?.let { add(stringResource(R.string.today_workout_te, it)) }
         }.joinToString(" · ")
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Half)) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(Shapes.Card)
+                .clickable(onClick = onClick)
+                .padding(vertical = Spacing.Half),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Half),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

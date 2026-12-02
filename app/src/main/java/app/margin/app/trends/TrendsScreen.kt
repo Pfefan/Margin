@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,15 +32,19 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.margin.app.R
+import app.margin.app.today.formatDurationMinutes
 import app.margin.core.design.components.BaselineBandLineChart
 import app.margin.core.design.components.ChartPoint
 import app.margin.core.design.components.EdgeToEdgeScaffold
 import app.margin.core.design.components.KeyMetricTile
 import app.margin.core.design.components.SectionCard
+import app.margin.core.design.components.TrendDirection
 import app.margin.core.design.theme.Palette
 import app.margin.core.design.theme.Shapes
 import app.margin.core.design.theme.Spacing
 import app.margin.core.design.theme.TypeRamp
+import app.margin.core.domain.insights.WeeklyFocus
+import app.margin.core.domain.insights.WeeklyReviewSummary
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -180,9 +185,117 @@ private fun TrendsBody(state: TrendsUiState) {
                     modifier = Modifier.weight(1f),
                 )
             }
+            state.weeklyReview?.let { WeeklyReviewCard(it, locale) }
         }
     }
 }
+
+@Composable
+private fun WeeklyReviewCard(
+    review: WeeklyReviewSummary,
+    locale: Locale,
+) {
+    SectionCard(title = stringResource(R.string.weekly_review_title)) {
+        Text(
+            text = stringResource(R.string.weekly_review_zones, review.greenDays, review.yellowDays, review.redDays),
+            style = TypeRamp.BodySmall,
+            color = Palette.OnCanvasMid,
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.OneHalf)) {
+            KeyMetricTile(
+                label = stringResource(R.string.pillar_recovery),
+                value = review.avgRecovery?.let { "$it%" } ?: "--",
+                deltaText = formatIntDelta(review.recoveryDelta, "%"),
+                trend = deltaTrend(review.recoveryDelta),
+                modifier = Modifier.weight(1f),
+            )
+            KeyMetricTile(
+                label = stringResource(R.string.pillar_strain),
+                value = review.avgStrain21?.let { String.format(locale, "%.1f", it) } ?: "--",
+                deltaText = review.strainDelta21?.let { formatDoubleDelta(it, locale) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.OneHalf)) {
+            KeyMetricTile(
+                label = stringResource(R.string.pillar_sleep),
+                value = review.avgSleepHours?.let { String.format(locale, "%.1f h", it) } ?: "--",
+                deltaText = formatIntDelta(review.sleepDeltaMinutes, "m"),
+                trend = deltaTrend(review.sleepDeltaMinutes),
+                modifier = Modifier.weight(1f),
+            )
+            KeyMetricTile(
+                label = stringResource(R.string.metric_hrv),
+                value = review.avgHrvMs?.let { "$it ms" } ?: "--",
+                deltaText = formatIntDelta(review.hrvDeltaMs, " ms"),
+                trend = deltaTrend(review.hrvDeltaMs),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        HorizontalDivider(color = Palette.Divider)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Half)) {
+            Text(
+                text = stringResource(R.string.weekly_focus_label).uppercase(),
+                style = TypeRamp.MicroLabel,
+                color = Palette.PrimaryAction,
+            )
+            Text(
+                text = weeklyFocusText(review),
+                style = TypeRamp.Body,
+                color = Palette.OnCanvasHigh,
+            )
+        }
+    }
+}
+
+@Composable
+private fun weeklyFocusText(review: WeeklyReviewSummary): String =
+    when (review.focus) {
+        WeeklyFocus.REDUCE_SLEEP_DEBT -> {
+            stringResource(R.string.weekly_focus_debt, formatDurationMinutes(review.sleepDebtMinutes))
+        }
+
+        WeeklyFocus.STABILIZE_BEDTIME -> {
+            stringResource(R.string.weekly_focus_consistency, review.sleepConsistencyPercent ?: 0)
+        }
+
+        WeeklyFocus.EASE_LOAD -> {
+            stringResource(R.string.weekly_focus_ease, review.avgRecovery ?: 0)
+        }
+
+        WeeklyFocus.BUILD_LOAD -> {
+            stringResource(R.string.weekly_focus_build)
+        }
+
+        WeeklyFocus.MAINTAIN_MOMENTUM -> {
+            stringResource(R.string.weekly_focus_maintain)
+        }
+    }
+
+private fun formatIntDelta(
+    delta: Int?,
+    suffix: String,
+): String? =
+    delta?.let {
+        if (it >= 0) "\u25B2 +$it$suffix" else "\u25BC $it$suffix"
+    }
+
+private fun formatDoubleDelta(
+    delta: Double,
+    locale: Locale,
+): String =
+    if (delta >= 0.0) {
+        String.format(locale, "\u25B2 +%.1f", delta)
+    } else {
+        String.format(locale, "\u25BC %.1f", delta)
+    }
+
+private fun deltaTrend(delta: Int?): TrendDirection =
+    when {
+        delta == null || delta == 0 -> TrendDirection.NEUTRAL
+        delta > 0 -> TrendDirection.POSITIVE
+        else -> TrendDirection.NEGATIVE
+    }
 
 private fun metricLabel(metric: TrendMetric): Int =
     when (metric) {
