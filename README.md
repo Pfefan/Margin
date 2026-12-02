@@ -1,6 +1,6 @@
 # Margin
 
-A private, WHOOP-inspired recovery and strain tracker for Android backed by Garmin's official Personal API. Everything is computed and stored locally on-device.
+A private, recovery and strain tracker for Android backed by Garmin's official Personal API. Everything is computed and stored locally on-device.
 
 ## What It Does
 
