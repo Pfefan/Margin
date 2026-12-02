@@ -174,6 +174,9 @@ private fun FloatingBottomNavBar(
                             text = stringResource(destination.labelRes).uppercase(),
                             style = TypeRamp.MicroLabel,
                             color = tint,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                     }
                 }

@@ -179,7 +179,7 @@
     <string name="sleep_efficiency">Efficiency</string>
     <string name="sleep_respiration">Respiration</string>
     <string name="sleep_awakenings">Awakenings</string>
-    <string name="strain_optimal_range">Optimal target %1$.1f – %2$.1f</string>
+    <string name="strain_optimal_range">Optimal strain target: %1$.1f – %2$.1f</string>
     <string name="strain_level_restorative">Restorative</string>
     <string name="strain_level_light">Light</string>
     <string name="strain_level_moderate">Moderate</string>

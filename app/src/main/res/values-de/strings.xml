@@ -134,7 +134,7 @@
     <string name="today_day_next">Nächster Tag</string>
     <string name="nav_today">Heute</string>
     <string name="nav_journal">Tagebuch</string>
-    <string name="nav_settings">Einstellungen</string>
+    <string name="nav_settings">Optionen</string>
     <string name="today_no_key">Verbinde deinen Garmin Personal API-Schlüssel, um deine Erholung zu erfassen.</string>
     <string name="today_setup_key">API-Schlüssel einrichten</string>
     <string name="today_jump_to_today">Zurück zu heute</string>
@@ -179,7 +179,7 @@
     <string name="sleep_efficiency">Effizienz</string>
     <string name="sleep_respiration">Atmung</string>
     <string name="sleep_awakenings">Wachphasen</string>
-    <string name="strain_optimal_range">Optimalbereich %1$.1f – %2$.1f</string>
+    <string name="strain_optimal_range">Ziel-Belastung: %1$.1f – %2$.1f</string>
     <string name="strain_level_restorative">Regenerativ</string>
     <string name="strain_level_light">Leicht</string>
     <string name="strain_level_moderate">Moderat</string>

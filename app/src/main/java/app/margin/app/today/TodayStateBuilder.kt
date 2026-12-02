@@ -168,13 +168,6 @@ internal object TodayStateBuilder {
     ): TodayUiState {
         val day = shown.day
         val sleepTotal = day.sleep?.totalSleepSeconds
-        val sleepNeed = day.sleep?.sleepNeedSeconds
-        val sleepPerf =
-            if (sleepTotal != null && sleepNeed != null && sleepNeed > 0) {
-                ((sleepTotal.toDouble() / sleepNeed) * PERCENT_SCALE).roundToInt().coerceIn(0, MAX_DRIVER_SCORE.toInt())
-            } else {
-                null
-            }
         val (optLow, optHigh) = optimalStrainForRecovery(shown.recovery.value)
         val strain21 = strain.value?.let { (it / STRAIN_100) * MAX_STRAIN_21 }
         val alerts = TrendAlerts.compute(usable.map { it.calendarDate to it }, zones, texts, shown.baseline)
@@ -190,6 +183,13 @@ internal object TodayStateBuilder {
                 hasIllnessSignal = alerts.any { it.kind == TrendAlert.Kind.ILLNESS_SIGNAL },
                 options = options,
             )
+        val sleepNeed = day.sleep?.sleepNeedSeconds ?: (sleepPlan.baseNeedMinutes * SECONDS_PER_MINUTE.toInt())
+        val sleepPerf =
+            if (sleepTotal != null && sleepNeed > 0) {
+                ((sleepTotal.toDouble() / sleepNeed) * PERCENT_SCALE).roundToInt().coerceIn(0, MAX_DRIVER_SCORE.toInt())
+            } else {
+                null
+            }
         return TodayUiState(
             recovery = shown.recovery.value,
             recoveryState =
@@ -201,7 +201,7 @@ internal object TodayStateBuilder {
             optimalStrainHigh = optHigh,
             strainState = strain.state.name.lowercase(),
             sleepHours = sleepTotal?.let { it / SECONDS_PER_HOUR },
-            sleepNeedHours = sleepNeed?.let { it / SECONDS_PER_HOUR },
+            sleepNeedHours = if (sleepTotal != null && sleepNeed > 0) sleepNeed / SECONDS_PER_HOUR else null,
             sleepPerformancePercent = sleepPerf,
             sleepStages = sleepStagesUi(day),
             sleepPlan = sleepPlan,
