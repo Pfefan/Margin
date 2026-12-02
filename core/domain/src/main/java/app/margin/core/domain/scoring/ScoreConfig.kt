@@ -33,8 +33,8 @@ object ScoreConfig {
     const val STRAIN_TRIMP_EXPONENT = 1.92
     const val STRAIN_SAMPLE_INTERVAL_MINUTES = 2.0
     const val STRAIN_MIN_WORKOUT_SECONDS = 180.0
-    const val STRAIN_LOG_SCALE = 400.0
-    const val STRAIN_LOG_REFERENCE_LOAD = 1500.0
+    const val STRAIN_LOG_SCALE = 200.0
+    const val STRAIN_LOG_REFERENCE_LOAD = 700.0
     const val STRAIN_LOG_SCORE_CEILING = 100.0
 
     const val PARTIAL_DAY_HR_SAMPLE_RATIO = 0.45
