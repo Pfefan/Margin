@@ -238,4 +238,18 @@
     <string name="workout_zone_4">Zone 4 · Schwelle</string>
     <string name="workout_zone_5">Zone 5 · Maximal</string>
     <string name="workout_zones_empty">Keine Herzfrequenz-Zonen aufgezeichnet.</string>
+    <string name="sleep_quality_score">Schlafqualität</string>
+    <string name="sleep_stress">Schlafstress</string>
+    <string name="sleep_stage_awake_desc" formatted="false">Kurze Wachphasen in der Nacht. Unter 10 % Wachzeit sorgt für eine hohe Schlafeffizienz.</string>
+    <string name="sleep_stage_light_desc" formatted="false">Übergangs- und Stabilisierungsphase (~50–60 %), die den Körper auf Tief- und REM-Schlaf vorbereitet.</string>
+    <string name="sleep_stage_rem_desc" formatted="false">Kognitive Erholung, Gedächtnis und Stressverarbeitung. Ein gesunder Richtwert liegt bei ca. 20–25 %.</string>
+    <string name="sleep_stage_deep_desc" formatted="false">Körperliche Regeneration, Immunsystem und Muskelreparatur. Ein gesunder Richtwert liegt bei ca. 15–20 %.</string>
+    <string name="driver_detail_vs_baseline">%1$s vs. %2$s Referenz · %3$d%% Gewicht</string>
+    <string name="driver_detail_value_only">%1$s · %2$d%% Gewicht</string>
+    <string name="driver_desc_hrv">Eine höhere nächtliche HRV als deine 28-Tage-Referenz zeigt stärkere Erholungsbereitschaft.</string>
+    <string name="driver_desc_rhr">Ein niedrigerer Ruhepuls als deine Referenz spricht für gute Erholung; Anstiege deuten auf Belastung hin.</string>
+    <string name="driver_desc_sleep_duration">Vergleicht deine tatsächliche Schlafdauer mit deinem persönlichen Schlafbedarf.</string>
+    <string name="driver_desc_sleep_composition">Anteil von erholsamem Tief- und REM-Schlaf im Vergleich zu deinem 28-Tage-Schnitt.</string>
+    <string name="driver_desc_sleep_respiration">Stabile Atemfrequenz nahe deiner Referenz; anhaltende Anstiege können auf Stress oder Infekte hinweisen.</string>
+    <string name="driver_desc_body_battery">Garmins Body-Battery-Energiereserve beim Aufwachen (0–100).</string>
 </resources>

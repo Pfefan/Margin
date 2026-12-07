@@ -1,6 +1,7 @@
 package app.margin.app.today
 
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
@@ -391,40 +393,114 @@ internal fun SummaryCard(lines: List<String>) {
 @Composable
 internal fun DriversCard(drivers: List<RecoveryDriver>) {
     if (drivers.isEmpty()) return
+    val haptics = LocalHapticFeedback.current
+    var expanded by remember(drivers) { mutableStateOf<DriverInput?>(null) }
     SectionCard(title = stringResource(R.string.today_drivers_title)) {
         drivers.forEach { driver ->
-            val color = driverColor(driver.score)
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Half)) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(driverLabel(driver.input)),
-                        style = TypeRamp.Body,
-                        color = Palette.OnCanvasHigh,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(text = driver.score.toString(), style = TypeRamp.MetricValueSmall, color = color)
-                }
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(DRIVER_BAR_HEIGHT)
-                            .clip(Shapes.Pill)
-                            .background(Palette.TrackEmpty),
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth((driver.score / RECOVERY_SCALE).coerceIn(MIN_BAR_FRACTION, 1f))
-                                .height(DRIVER_BAR_HEIGHT)
-                                .clip(Shapes.Pill)
-                                .background(color),
-                    )
-                }
+            val isExpanded = expanded == driver.input
+            DriverRow(driver = driver, expanded = isExpanded) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                expanded = if (isExpanded) null else driver.input
             }
         }
     }
 }
+
+@Composable
+private fun DriverRow(
+    driver: RecoveryDriver,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    val color = driverColor(driver.score)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(Shapes.Row)
+                .clickable(onClick = onClick)
+                .padding(vertical = Spacing.Half),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Half),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(driverLabel(driver.input)),
+                style = TypeRamp.Body,
+                color = Palette.OnCanvasHigh,
+                modifier = Modifier.weight(1f),
+            )
+            Text(text = driver.score.toString(), style = TypeRamp.MetricValueSmall, color = color)
+            Text(
+                text = if (expanded) " \u25B4" else " \u25BE",
+                style = TypeRamp.BodySmall,
+                color = Palette.OnCanvasMid,
+            )
+        }
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(DRIVER_BAR_HEIGHT)
+                    .clip(Shapes.Pill)
+                    .background(Palette.TrackEmpty),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth((driver.score / RECOVERY_SCALE).coerceIn(MIN_BAR_FRACTION, 1f))
+                        .height(DRIVER_BAR_HEIGHT)
+                        .clip(Shapes.Pill)
+                        .background(color),
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.Center)
+                        .width(BASELINE_TICK_WIDTH)
+                        .height(DRIVER_BAR_HEIGHT)
+                        .background(Palette.BorderDefault),
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            DriverDetailPanel(driver)
+        }
+    }
+}
+
+@Composable
+private fun DriverDetailPanel(driver: RecoveryDriver) {
+    Column(
+        modifier = Modifier.padding(top = Spacing.Half),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Half),
+    ) {
+        val meta =
+            when {
+                driver.actualText != null && driver.baselineText != null -> {
+                    stringResource(R.string.driver_detail_vs_baseline, driver.actualText, driver.baselineText, driver.weightPercent)
+                }
+
+                driver.actualText != null -> {
+                    stringResource(R.string.driver_detail_value_only, driver.actualText, driver.weightPercent)
+                }
+
+                else -> {
+                    null
+                }
+            }
+        meta?.let { Text(text = it, style = TypeRamp.MicroLabel, color = Palette.OnCanvasHigh) }
+        Text(text = stringResource(driverDescription(driver.input)), style = TypeRamp.BodySmall, color = Palette.OnCanvasMid)
+    }
+}
+
+private fun driverDescription(input: DriverInput): Int =
+    when (input) {
+        DriverInput.HRV -> R.string.driver_desc_hrv
+        DriverInput.RESTING_HR -> R.string.driver_desc_rhr
+        DriverInput.SLEEP_DURATION -> R.string.driver_desc_sleep_duration
+        DriverInput.SLEEP_COMPOSITION -> R.string.driver_desc_sleep_composition
+        DriverInput.SLEEP_RESPIRATION -> R.string.driver_desc_sleep_respiration
+        DriverInput.BODY_BATTERY -> R.string.driver_desc_body_battery
+    }
 
 private fun driverColor(score: Int): Color =
     when {
@@ -484,3 +560,4 @@ private const val RECOVERY_MEDIUM_THRESHOLD = 34
 private const val MIN_BAR_FRACTION = 0.02f
 private const val TAB_INDICATOR_FRACTION = 0.7f
 private val DRIVER_BAR_HEIGHT = 6.dp
+private val BASELINE_TICK_WIDTH = 1.5.dp

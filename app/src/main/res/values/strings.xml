@@ -238,4 +238,18 @@
     <string name="workout_zone_4">Zone 4 · Threshold</string>
     <string name="workout_zone_5">Zone 5 · Max</string>
     <string name="workout_zones_empty">No heart-rate zone breakdown recorded.</string>
+    <string name="sleep_quality_score">Sleep quality</string>
+    <string name="sleep_stress">Sleep stress</string>
+    <string name="sleep_stage_awake_desc" formatted="false">Brief awakenings during the night. Keeping awake time under 10% supports higher sleep efficiency.</string>
+    <string name="sleep_stage_light_desc" formatted="false">Transition and stabilization phase (~50–60% of sleep) that prepares the body for deep and REM cycles.</string>
+    <string name="sleep_stage_rem_desc" formatted="false">Cognitive recovery, memory consolidation, and mood regulation. Healthy target is roughly 20–25% of sleep.</string>
+    <string name="sleep_stage_deep_desc" formatted="false">Physical repair, immune support, and growth hormone release. Healthy target is roughly 15–20% of sleep.</string>
+    <string name="driver_detail_vs_baseline">%1$s vs. %2$s baseline · %3$d%% weight</string>
+    <string name="driver_detail_value_only">%1$s · %2$d%% weight</string>
+    <string name="driver_desc_hrv">Higher overnight HRV than your 28-day baseline reflects stronger parasympathetic readiness.</string>
+    <string name="driver_desc_rhr">A lower resting heart rate than baseline signals efficient recovery; spikes indicate fatigue or stress.</string>
+    <string name="driver_desc_sleep_duration">Compares last night\'s sleep duration against your personal sleep need.</string>
+    <string name="driver_desc_sleep_composition">Share of total sleep spent in restorative Deep + REM stages compared to your 28-day average.</string>
+    <string name="driver_desc_sleep_respiration">Stable overnight breathing rate near baseline; sustained rises can signal strain or illness.</string>
+    <string name="driver_desc_body_battery">Garmin\'s Body Battery energy reserve at wake time (0–100).</string>
 </resources>

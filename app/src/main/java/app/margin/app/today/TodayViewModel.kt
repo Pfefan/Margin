@@ -50,6 +50,9 @@ enum class DriverInput {
 data class RecoveryDriver(
     val input: DriverInput,
     val score: Int,
+    val weightPercent: Int = 0,
+    val actualText: String? = null,
+    val baselineText: String? = null,
 )
 
 data class WorkoutSummaryUi(
@@ -71,6 +74,8 @@ data class SleepStagesUi(
     val efficiencyPercent: Int?,
     val awakeCount: Int?,
     val averageRespiration: Double?,
+    val overallSleepScore: Int? = null,
+    val averageSleepStress: Double? = null,
 )
 
 data class KeyMetricsUi(
@@ -141,6 +146,7 @@ class TodayViewModel
         private val syncScheduler: SyncScheduler,
         private val clock: Clock,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val sleepPlannerStore: SleepPlannerStore = InMemorySleepPlannerStore(),
     ) : ViewModel() {
         private val _state = MutableStateFlow(TodayUiState())
         val state: StateFlow<TodayUiState> = _state.asStateFlow()
@@ -148,8 +154,8 @@ class TodayViewModel
 
         // 0 is today, -1 is yesterday, and so on.
         private val selectedOffset = MutableStateFlow(0)
-        private val sleepGoal = MutableStateFlow(SleepGoalMode.PERFORM)
-        private val targetWakeMinutes = MutableStateFlow(DEFAULT_WAKE_MINUTES)
+        private val sleepGoal = MutableStateFlow(sleepPlannerStore.loadGoal())
+        private val targetWakeMinutes = MutableStateFlow(sleepPlannerStore.loadWakeMinutes())
 
         private data class HistorySnapshot(
             val today: LocalDate,
@@ -234,10 +240,13 @@ class TodayViewModel
 
         fun selectSleepGoal(goal: SleepGoalMode) {
             sleepGoal.value = goal
+            sleepPlannerStore.saveGoal(goal)
         }
 
         fun adjustWakeMinutes(deltaMinutes: Int) {
-            targetWakeMinutes.value = Math.floorMod(targetWakeMinutes.value + deltaMinutes, MINUTES_PER_DAY)
+            val updated = Math.floorMod(targetWakeMinutes.value + deltaMinutes, MINUTES_PER_DAY)
+            targetWakeMinutes.value = updated
+            sleepPlannerStore.saveWakeMinutes(updated)
         }
 
         private fun buildState(
@@ -279,7 +288,6 @@ class TodayViewModel
         }
 
         companion object {
-            private const val DEFAULT_WAKE_MINUTES = 7 * 60
             private const val MINUTES_PER_DAY = 1440
         }
     }

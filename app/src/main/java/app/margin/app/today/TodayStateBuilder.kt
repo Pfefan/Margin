@@ -297,6 +297,8 @@ internal object TodayStateBuilder {
             efficiencyPercent = efficiency,
             awakeCount = sleep.awakeCount,
             averageRespiration = sleep.averageRespiration,
+            overallSleepScore = sleep.overallSleepScore,
+            averageSleepStress = sleep.averageSleepStress,
         )
     }
 
@@ -351,8 +353,85 @@ internal object TodayStateBuilder {
             .sortedByDescending { it.weight }
             .mapNotNull { contribution ->
                 val input = driverInput(contribution.name) ?: return@mapNotNull null
-                RecoveryDriver(input, contribution.score.coerceIn(0.0, MAX_DRIVER_SCORE).roundToInt())
+                val (actual, baseline) = driverTexts(input, shown.day, shown.baseline)
+                RecoveryDriver(
+                    input = input,
+                    score = contribution.score.coerceIn(0.0, MAX_DRIVER_SCORE).roundToInt(),
+                    weightPercent = (contribution.weight * PERCENT_SCALE).roundToInt(),
+                    actualText = actual,
+                    baselineText = baseline,
+                )
             }
+    }
+
+    private fun driverTexts(
+        input: DriverInput,
+        day: DayMetrics,
+        baseline: Baseline,
+    ): Pair<String?, String?> =
+        when (input) {
+            DriverInput.HRV -> {
+                formatIntPair(day.hrv?.lastNightAvgMs, baseline.hrvLogMean?.let { exp(it).roundToInt() }, " ms")
+            }
+
+            DriverInput.RESTING_HR -> {
+                formatIntPair(day.heartRate?.restingHeartRate, baseline.restingHrMean?.roundToInt(), " bpm")
+            }
+
+            DriverInput.SLEEP_DURATION -> {
+                sleepDurationDriverTexts(day, baseline)
+            }
+
+            DriverInput.SLEEP_COMPOSITION -> {
+                sleepCompositionDriverTexts(day, baseline)
+            }
+
+            DriverInput.SLEEP_RESPIRATION -> {
+                formatDecimalPair(day.sleep?.averageRespiration, baseline.sleepRespirationMean, " rpm")
+            }
+
+            DriverInput.BODY_BATTERY -> {
+                formatIntPair(day.bodyBattery?.levelAtWake, baseline.bodyBatteryAtWakeMean?.roundToInt(), "%")
+            }
+        }
+
+    private fun formatIntPair(
+        actual: Int?,
+        baseline: Int?,
+        suffix: String,
+    ): Pair<String?, String?> = actual?.let { "$it$suffix" } to baseline?.let { "$it$suffix" }
+
+    private fun formatDecimalPair(
+        actual: Double?,
+        baseline: Double?,
+        suffix: String,
+    ): Pair<String?, String?> = actual?.let { "%.1f$suffix".format(it) } to baseline?.let { "%.1f$suffix".format(it) }
+
+    private fun sleepDurationDriverTexts(
+        day: DayMetrics,
+        baseline: Baseline,
+    ): Pair<String?, String?> {
+        val actual = day.sleep?.totalSleepSeconds?.let { "%.1f h".format(it / SECONDS_PER_HOUR) }
+        val needSec = day.sleep?.sleepNeedSeconds?.toDouble() ?: baseline.sleepDurationMean
+        return actual to needSec?.let { "%.1f h".format(it / SECONDS_PER_HOUR) }
+    }
+
+    private fun sleepCompositionDriverTexts(
+        day: DayMetrics,
+        baseline: Baseline,
+    ): Pair<String?, String?> {
+        val sleep = day.sleep
+        val total = sleep?.totalSleepSeconds?.toDouble()?.takeIf { it > 0.0 }
+        val deep = sleep?.deepSleepSeconds
+        val rem = sleep?.remSleepSeconds
+        val actual =
+            if (total != null && deep != null && rem != null) {
+                "${(((deep + rem) / total) * PERCENT_SCALE).roundToInt()}%"
+            } else {
+                null
+            }
+        val base = baseline.deepRemShareMean?.let { "${(it * PERCENT_SCALE).roundToInt()}%" }
+        return actual to base
     }
 
     private fun driverInput(name: String): DriverInput? =

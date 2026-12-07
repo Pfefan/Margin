@@ -39,6 +39,7 @@ internal class PrivateDumpReplayTest {
         writeReport(report)
 
         assertPlausibility(rows, dump.days, history)
+        PrivateDumpReplayChecks.assertAll(dump.days, dump.heartRateZones)
 
         println("Replay: ${dump.days.size} days -> ${reportFile().absolutePath}")
     }
@@ -110,8 +111,11 @@ internal class PrivateDumpReplayTest {
         report.appendLine()
         appendSection(report, COVERAGE_HEADER, coverageLines(dump))
         appendSection(report, SLEEP_NEED_HEADER, sleepNeedLines(dump))
-        appendSection(report, STRAIN_HEADER, strainLines(dump))
+        appendSection(report, STRAIN_HEADER, strainLines(dump) + PrivateDumpReplayChecks.strain21Lines(dump.days, dump.heartRateZones))
         appendSection(report, COMPONENTS_HEADER, componentStatsLines(componentStats(dump, history)))
+        appendSection(report, SLEEP_PLANNER_HEADER, PrivateDumpReplayChecks.sleepPlannerLines(dump.days, dump.heartRateZones))
+        appendSection(report, DERIVED_SIGNALS_HEADER, PrivateDumpReplayChecks.derivedSignalLines(dump.days))
+        appendSection(report, COACHING_HEADER, PrivateDumpReplayChecks.coachingAndWeeklyLines(dump.days, dump.heartRateZones))
         appendSection(report, DATE_FALLBACK_HEADER, countLines(dump.dOffsetFallbackDays))
         appendSection(report, SKIPPED_HEADER, countLines(dump.skipped))
         appendSection(report, DECODE_FAILURES_HEADER, dump.failures.map { "${it.first}: ${it.second}" })
@@ -344,6 +348,9 @@ internal class PrivateDumpReplayTest {
         const val SLEEP_NEED_HEADER = "Sleep need raw values (converted to seconds at the mapper boundary):"
         const val STRAIN_HEADER = "Strain (score and raw TRIMP load, statistics only, no dates or values per day):"
         const val COMPONENTS_HEADER = "Recovery components (n/min/median/max/ceiling/floor, SATURATED above 80% at ceiling):"
+        const val SLEEP_PLANNER_HEADER = "Sleep planner & performance (aggregate stats only, no dates or clock times):"
+        const val DERIVED_SIGNALS_HEADER = "Derived signals (counts only, no dates or raw values):"
+        const val COACHING_HEADER = "Coaching & weekly review (anonymized aggregates):"
         const val SATURATION_FLAG_RATIO = 0.8
         val SCORER_INPUTS =
             listOf(

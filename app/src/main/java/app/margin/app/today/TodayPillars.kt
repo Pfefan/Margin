@@ -1,5 +1,6 @@
 package app.margin.app.today
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,11 +17,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -37,6 +45,7 @@ import app.margin.core.design.theme.Spacing
 import app.margin.core.design.theme.TypeRamp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 @Composable
 internal fun OverviewPillar(
@@ -232,40 +241,126 @@ internal fun SleepPillar(
     }
 }
 
+private enum class SleepStageKind {
+    AWAKE,
+    LIGHT,
+    REM,
+    DEEP,
+}
+
+private data class StageEntry(
+    val kind: SleepStageKind,
+    val labelRes: Int,
+    val descRes: Int,
+    val minutes: Int,
+    val color: Color,
+)
+
 @Composable
 private fun SleepStagesCard(stages: SleepStagesUi) {
     val total = (stages.awakeMinutes + stages.lightMinutes + stages.remMinutes + stages.deepMinutes).coerceAtLeast(1)
+    val haptics = LocalHapticFeedback.current
+    var selected by remember(stages) { mutableStateOf<SleepStageKind?>(null) }
+    val entries =
+        listOf(
+            StageEntry(
+                SleepStageKind.AWAKE,
+                R.string.sleep_stage_awake,
+                R.string.sleep_stage_awake_desc,
+                stages.awakeMinutes,
+                Palette.SleepAwake,
+            ),
+            StageEntry(
+                SleepStageKind.LIGHT,
+                R.string.sleep_stage_light,
+                R.string.sleep_stage_light_desc,
+                stages.lightMinutes,
+                Palette.SleepLight,
+            ),
+            StageEntry(SleepStageKind.REM, R.string.sleep_stage_rem, R.string.sleep_stage_rem_desc, stages.remMinutes, Palette.SleepRem),
+            StageEntry(
+                SleepStageKind.DEEP,
+                R.string.sleep_stage_deep,
+                R.string.sleep_stage_deep_desc,
+                stages.deepMinutes,
+                Palette.SleepDeep,
+            ),
+        )
+    val onToggle: (SleepStageKind) -> Unit = { kind ->
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        selected = if (selected == kind) null else kind
+    }
     SectionCard(title = stringResource(R.string.sleep_stages_title)) {
-        StageBarRow(stringResource(R.string.sleep_stage_awake), stages.awakeMinutes, total, Palette.SleepAwake)
-        StageBarRow(stringResource(R.string.sleep_stage_light), stages.lightMinutes, total, Palette.SleepLight)
-        StageBarRow(stringResource(R.string.sleep_stage_rem), stages.remMinutes, total, Palette.SleepRem)
-        StageBarRow(stringResource(R.string.sleep_stage_deep), stages.deepMinutes, total, Palette.SleepDeep)
-        HorizontalDivider(color = Palette.Divider)
-        stages.restorativePercent?.let { SleepStatLine(stringResource(R.string.sleep_restorative), "$it%") }
-        stages.efficiencyPercent?.let { SleepStatLine(stringResource(R.string.sleep_efficiency), "$it%") }
-        stages.averageRespiration?.let {
-            val locale = LocalLocale.current.platformLocale
-            SleepStatLine(stringResource(R.string.sleep_respiration), String.format(locale, "%.1f rpm", it))
+        StackedStagesBar(entries = entries, totalMinutes = total, selected = selected, onSelect = onToggle)
+        entries.forEach { entry ->
+            val isSelected = selected == entry.kind
+            val dimmed = selected != null && !isSelected
+            StageBarRow(entry = entry, totalMinutes = total, selected = isSelected, dimmed = dimmed) {
+                onToggle(entry.kind)
+            }
         }
-        stages.awakeCount?.let { SleepStatLine(stringResource(R.string.sleep_awakenings), it.toString()) }
+        HorizontalDivider(color = Palette.Divider)
+        SleepQualityStats(stages)
+    }
+}
+
+@Composable
+private fun StackedStagesBar(
+    entries: List<StageEntry>,
+    totalMinutes: Int,
+    selected: SleepStageKind?,
+    onSelect: (SleepStageKind) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(STACKED_STAGE_HEIGHT)
+                .clip(Shapes.Pill)
+                .background(Palette.TrackEmpty),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        entries.filter { it.minutes > 0 }.forEach { entry ->
+            val alpha = if (selected == null || selected == entry.kind) 1f else DIMMED_ALPHA
+            Box(
+                modifier =
+                    Modifier
+                        .weight(entry.minutes.toFloat() / totalMinutes)
+                        .height(STACKED_STAGE_HEIGHT)
+                        .alpha(alpha)
+                        .background(entry.color)
+                        .clickable { onSelect(entry.kind) },
+            )
+        }
     }
 }
 
 @Composable
 private fun StageBarRow(
-    label: String,
-    minutes: Int,
+    entry: StageEntry,
     totalMinutes: Int,
-    color: Color,
+    selected: Boolean,
+    dimmed: Boolean,
+    onClick: () -> Unit,
 ) {
-    val hours = minutes / MINUTES_PER_HOUR
-    val mins = minutes % MINUTES_PER_HOUR
+    val hours = entry.minutes / MINUTES_PER_HOUR
+    val mins = entry.minutes % MINUTES_PER_HOUR
     val duration = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
-    val fraction = (minutes.toFloat() / totalMinutes).coerceIn(MIN_BAR_FRACTION, 1f)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Half)) {
+    val pct = ((entry.minutes.toDouble() / totalMinutes) * SCALE_100).roundToInt()
+    val fraction = (entry.minutes.toFloat() / totalMinutes).coerceIn(MIN_BAR_FRACTION, 1f)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(Shapes.Row)
+                .alpha(if (dimmed) DIMMED_ALPHA else 1f)
+                .clickable(onClick = onClick)
+                .padding(vertical = Spacing.Half),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Half),
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = label, style = TypeRamp.Body, color = Palette.OnCanvasHigh)
-            Text(text = duration, style = TypeRamp.MetricValueSmall, color = color)
+            Text(text = stringResource(entry.labelRes), style = TypeRamp.Body, color = Palette.OnCanvasHigh)
+            Text(text = "$duration · $pct%", style = TypeRamp.MetricValueSmall, color = entry.color)
         }
         Box(
             modifier =
@@ -281,20 +376,52 @@ private fun StageBarRow(
                         .fillMaxWidth(fraction)
                         .height(STAGE_BAR_HEIGHT)
                         .clip(Shapes.Pill)
-                        .background(color),
+                        .background(entry.color),
+            )
+        }
+        AnimatedVisibility(visible = selected) {
+            Text(
+                text = stringResource(entry.descRes),
+                style = TypeRamp.BodySmall,
+                color = Palette.OnCanvasMid,
+                modifier = Modifier.padding(top = Spacing.Half),
             )
         }
     }
 }
 
 @Composable
+private fun SleepQualityStats(stages: SleepStagesUi) {
+    stages.overallSleepScore?.let { score ->
+        val color =
+            when {
+                score >= SLEEP_QUALITY_HIGH -> Palette.StatusGood
+                score >= SLEEP_QUALITY_MED -> Palette.StatusWarn
+                else -> Palette.StatusAlert
+            }
+        SleepStatLine(stringResource(R.string.sleep_quality_score), "$score / 100", color)
+    }
+    stages.averageSleepStress?.let { stress ->
+        SleepStatLine(stringResource(R.string.sleep_stress), stress.roundToInt().toString())
+    }
+    stages.restorativePercent?.let { SleepStatLine(stringResource(R.string.sleep_restorative), "$it%") }
+    stages.efficiencyPercent?.let { SleepStatLine(stringResource(R.string.sleep_efficiency), "$it%") }
+    stages.averageRespiration?.let {
+        val locale = LocalLocale.current.platformLocale
+        SleepStatLine(stringResource(R.string.sleep_respiration), String.format(locale, "%.1f rpm", it))
+    }
+    stages.awakeCount?.let { SleepStatLine(stringResource(R.string.sleep_awakenings), it.toString()) }
+}
+
+@Composable
 private fun SleepStatLine(
     label: String,
     value: String,
+    valueColor: Color = Palette.OnCanvasHigh,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(text = label, style = TypeRamp.Body, color = Palette.OnCanvasMid)
-        Text(text = value, style = TypeRamp.MetricValueSmall, color = Palette.OnCanvasHigh)
+        Text(text = value, style = TypeRamp.MetricValueSmall, color = valueColor)
     }
 }
 
@@ -424,6 +551,10 @@ private val ROW_RING_STROKE = 7.dp
 private val HERO_RING_DIAMETER = 176.dp
 private val HERO_RING_STROKE = 10.dp
 private val STAGE_BAR_HEIGHT = 8.dp
+private val STACKED_STAGE_HEIGHT = 12.dp
+private const val DIMMED_ALPHA = 0.35f
+private const val SLEEP_QUALITY_HIGH = 80
+private const val SLEEP_QUALITY_MED = 60
 private const val GLOW_HEIGHT_PX = 420f
 private const val SCALE_100 = 100f
 private const val MAX_STRAIN_21 = 21.0
