@@ -35,6 +35,8 @@ enum class TrendRange(
 ) {
     WEEK(WEEK_DAYS),
     MONTH(MONTH_DAYS),
+    QUARTER(QUARTER_DAYS),
+    HALF_YEAR(HALF_YEAR_DAYS),
 }
 
 data class TrendPoint(
@@ -193,7 +195,7 @@ class TrendsViewModel
         }
 
         companion object {
-            private const val HISTORY_WINDOW_DAYS = 60L
+            private const val HISTORY_WINDOW_DAYS = 210L
             private const val BASELINE_DAYS = 30
             private const val MIN_QUARTILE_SAMPLES = 4
             private const val QUARTILE_DIVISOR = 4
@@ -206,3 +208,5 @@ class TrendsViewModel
 
 private const val WEEK_DAYS = 7
 private const val MONTH_DAYS = 30
+private const val QUARTER_DAYS = 90
+private const val HALF_YEAR_DAYS = 180

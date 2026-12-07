@@ -127,7 +127,7 @@ private fun RangeSelectorRow(
             ) {
                 Box(modifier = Modifier.padding(vertical = Spacing.Base), contentAlignment = Alignment.Center) {
                     Text(
-                        text = stringResource(if (range == TrendRange.WEEK) R.string.trends_range_7d else R.string.trends_range_30d),
+                        text = stringResource(rangeLabel(range)),
                         style = TypeRamp.Label,
                         color = if (active) Palette.OnCanvasHigh else Palette.OnCanvasMid,
                     )
@@ -295,6 +295,14 @@ private fun deltaTrend(delta: Int?): TrendDirection =
         delta == null || delta == 0 -> TrendDirection.NEUTRAL
         delta > 0 -> TrendDirection.POSITIVE
         else -> TrendDirection.NEGATIVE
+    }
+
+private fun rangeLabel(range: TrendRange): Int =
+    when (range) {
+        TrendRange.WEEK -> R.string.trends_range_7d
+        TrendRange.MONTH -> R.string.trends_range_30d
+        TrendRange.QUARTER -> R.string.trends_range_90d
+        TrendRange.HALF_YEAR -> R.string.trends_range_180d
     }
 
 private fun metricLabel(metric: TrendMetric): Int =

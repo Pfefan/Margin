@@ -35,7 +35,7 @@ internal data class TodayBuildOptions(
 }
 
 internal object TodayStateBuilder {
-    const val HISTORY_DAYS = 60L
+    const val HISTORY_DAYS = 365L
     private const val CANDIDATE_DAYS = 10
     private const val RECENT_TREND_DAYS = 7
     private const val SECONDS_PER_MINUTE = 60.0

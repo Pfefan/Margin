@@ -67,12 +67,31 @@ internal class SyncCoordinator
             includeZones: Boolean = true,
             trackBodyBatteryAtWake: Boolean = true,
         ): SyncOutcome =
+            syncRange(
+                from = today.minusDays(daysBack),
+                to = today,
+                zone = zone,
+                includeZones = includeZones,
+                trackBodyBatteryAtWake = trackBodyBatteryAtWake,
+            )
+
+        suspend fun syncRange(
+            from: LocalDate,
+            to: LocalDate,
+            zone: ZoneId,
+            includeZones: Boolean = true,
+            trackBodyBatteryAtWake: Boolean = true,
+        ): SyncOutcome =
             withContext(Dispatchers.IO) {
-                val dates = (daysBack downTo 0).map { today.minusDays(it) }
+                val totalDays =
+                    java.time.temporal.ChronoUnit.DAYS
+                        .between(from, to)
+                        .coerceAtLeast(0L)
+                val dates = (0L..totalDays).map { from.plusDays(it) }
                 val fetched = fetchAll(dates, includeZones)
                 val run = RunContext()
                 transactionRunner.runInTransaction {
-                    applyAll(run, fetched, dates, today, zone, trackBodyBatteryAtWake)
+                    applyAll(run, fetched, dates, to, zone, trackBodyBatteryAtWake)
                     metaDao.put(MetaEntity(MetaKeys.LAST_SYNC_MILLIS, Instant.now().toEpochMilli().toString()))
                 }
                 ops.buildOutcome(run)

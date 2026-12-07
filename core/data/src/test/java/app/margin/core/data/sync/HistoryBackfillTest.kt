@@ -11,6 +11,7 @@ import app.margin.core.data.api.endpoints.UserSummaryEndpoint
 import app.margin.core.data.api.endpoints.WellnessEndpoint
 import app.margin.core.data.db.DayDao
 import app.margin.core.data.db.DayEntity
+import app.margin.core.data.db.DayStatsDao
 import app.margin.core.data.db.MetaDao
 import app.margin.core.data.db.MetaEntity
 import app.margin.core.data.db.WorkoutEntity
@@ -76,7 +77,10 @@ internal class HistoryBackfillTest {
                 activities = ActivitiesEndpoint(client),
             )
         val coordinator = SyncCoordinator(endpoints, NoopDayDao, NoopMetaDao, SyncUpserts(NoopDayDao), SyncOps())
-        backfill = HistoryBackfill(coordinator)
+        backfill =
+            HistoryBackfill(coordinator, NoopDayStatsDao).apply {
+                chunkDelayMillis = 0L
+            }
     }
 
     @AfterEach
@@ -123,6 +127,76 @@ internal class HistoryBackfillTest {
             assertTrue(outcome is SyncOutcome.Completed && !outcome.partial)
             assertEquals(1, requests.count { it.contains("heartRateZones/v2") })
         }
+
+    @Test
+    fun `auto loops backwards across 30 day chunks until a chunk adds no new days`() =
+        runTest {
+            var countCalls = 0
+            val advancingStats =
+                object : DayStatsDao {
+                    override suspend fun dayCount(): Int {
+                        countCalls++
+                        return when (countCalls) {
+                            1 -> 0
+                            2, 3 -> 31
+                            4, 5 -> 62
+                            else -> 62
+                        }
+                    }
+
+                    override suspend fun earliestDay(): Long? = null
+
+                    override suspend fun latestDay(): Long? = null
+
+                    override fun dayCountFlow(): Flow<Int> = throw UnsupportedOperationException()
+
+                    override fun earliestDayFlow(): Flow<Long?> = throw UnsupportedOperationException()
+
+                    override fun latestDayFlow(): Flow<Long?> = throw UnsupportedOperationException()
+                }
+            val config =
+                GarminApiConfig(
+                    baseUrl = server.url("/").toString().trimEnd('/'),
+                    allowedHost = server.hostName,
+                    perCallDelay = Duration.ZERO,
+                )
+            val client = GarminHttpClient(OkHttpClient(), StaticTokenSource, config)
+            val endpoints =
+                GarminEndpoints(
+                    sleep = SleepEndpoint(client),
+                    hrv = HrvEndpoint(client),
+                    wellness = WellnessEndpoint(client),
+                    stats = StatsEndpoint(client),
+                    userSummary = UserSummaryEndpoint(client),
+                    activities = ActivitiesEndpoint(client),
+                )
+            val coordinator = SyncCoordinator(endpoints, NoopDayDao, NoopMetaDao, SyncUpserts(NoopDayDao), SyncOps())
+            val multiBackfill =
+                HistoryBackfill(coordinator, advancingStats).apply {
+                    chunkDelayMillis = 0L
+                }
+
+            val outcome = multiBackfill.run(today, zone)
+            assertTrue(outcome is SyncOutcome.Completed && !outcome.partial)
+            // Chunk 1 adds 31 days, chunk 2 adds 31 days, chunk 3 adds 0 days -> stops cleanly after 3 chunks.
+            assertEquals(3, requests.count { it.contains("dailySleepSummariesByDate") })
+            // HR zones only fetched on the first chunk.
+            assertEquals(1, requests.count { it.contains("heartRateZones/v2") })
+        }
+
+    private object NoopDayStatsDao : DayStatsDao {
+        override suspend fun dayCount(): Int = 0
+
+        override suspend fun earliestDay(): Long? = null
+
+        override suspend fun latestDay(): Long? = null
+
+        override fun dayCountFlow(): Flow<Int> = throw UnsupportedOperationException()
+
+        override fun earliestDayFlow(): Flow<Long?> = throw UnsupportedOperationException()
+
+        override fun latestDayFlow(): Flow<Long?> = throw UnsupportedOperationException()
+    }
 
     private object StaticTokenSource : BearerTokenSource {
         override suspend fun bearerToken(): String? = "token"

@@ -177,7 +177,12 @@ class TodayViewModel
                             dayRepository.observeDay(today.epochDay),
                             dayRepository.observeJournalsBetween(fromEpochDay, today.epochDay),
                         ) { _, journalList ->
-                            val days = dayRepository.daysBetween(fromEpochDay, today.epochDay)
+                            val summaryDays = dayRepository.daysSummaryBetween(fromEpochDay, today.epochDay)
+                            val recentFull =
+                                dayRepository
+                                    .daysBetween(today.epochDay - RECENT_FULL_SERIES_DAYS, today.epochDay)
+                                    .associateBy { it.calendarDate.epochDay }
+                            val days = summaryDays.map { recentFull[it.calendarDate.epochDay] ?: it }
                             val journals = journalList.associateBy { it.calendarDate.epochDay }
                             val earliest = days.filter { it.hasAnySignal }.minOfOrNull { it.calendarDate.epochDay }
                             val hasKey = keyRepository.hasApiKey()
@@ -256,7 +261,7 @@ class TodayViewModel
             sleepPlannerStore.saveWakeMinutes(updated)
         }
 
-        private fun buildState(
+        private suspend fun buildState(
             snapshot: HistorySnapshot,
             offset: Int,
             isSyncing: Boolean,
@@ -264,6 +269,16 @@ class TodayViewModel
             wakeMinutes: Int,
         ): TodayUiState {
             val selected = snapshot.today + offset
+            val days =
+                if (offset < -RECENT_FULL_SERIES_DAYS) {
+                    val windowFull =
+                        dayRepository
+                            .daysBetween(selected.epochDay - RECENT_FULL_SERIES_DAYS, selected.epochDay)
+                            .associateBy { it.calendarDate.epochDay }
+                    snapshot.days.map { windowFull[it.calendarDate.epochDay] ?: it }
+                } else {
+                    snapshot.days
+                }
             val texts =
                 SummaryTexts.forLanguage(
                     java.util.Locale
@@ -282,7 +297,7 @@ class TodayViewModel
                     correlations = snapshot.correlations,
                 )
             return TodayStateBuilder
-                .build(snapshot.today, snapshot.days, snapshot.journals, texts, selected, snapshot.calendarScores, options)
+                .build(snapshot.today, days, snapshot.journals, texts, selected, snapshot.calendarScores, options)
                 .copy(
                     selectedEpochDay = selected.epochDay,
                     todayEpochDay = snapshot.today.epochDay,
@@ -295,6 +310,7 @@ class TodayViewModel
         }
 
         companion object {
+            private const val RECENT_FULL_SERIES_DAYS = 7L
             private const val MINUTES_PER_DAY = 1440
         }
     }
