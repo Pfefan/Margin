@@ -28,14 +28,15 @@ internal object EntityMapper {
         entity: DayEntity,
         workouts: List<WorkoutEntity>,
         zones: ZoneFloorsEntity?,
+        includeSeries: Boolean = true,
     ): DayMetrics {
         val date = LocalDate(entity.dateEpochDay)
         return DayMetrics(
             calendarDate = date,
             sleep = entity.toSleepNight(date),
             hrv = entity.toHrvNight(date),
-            heartRate = entity.toHeartRateDay(date),
-            bodyBattery = entity.toBodyBatteryDay(date),
+            heartRate = entity.toHeartRateDay(date, includeSeries),
+            bodyBattery = entity.toBodyBatteryDay(date, includeSeries),
             workouts = workouts.map { it.toDomain() },
             heartRateZones = zones?.toDomain(),
             steps = entity.steps,
@@ -78,20 +79,34 @@ internal object EntityMapper {
         )
     }
 
-    private fun DayEntity.toHeartRateDay(date: LocalDate): HeartRateDay? {
+    private fun DayEntity.toHeartRateDay(
+        date: LocalDate,
+        includeSeries: Boolean,
+    ): HeartRateDay? {
         if (restingHeartRate == null && hrSamplesJson == null) return null
         val samples =
-            decodeSamples(hrSamplesJson).map {
-                HeartRateDay.TimedHeartRate(it.timestampMillis, it.value)
+            if (includeSeries) {
+                decodeSamples(hrSamplesJson).map {
+                    HeartRateDay.TimedHeartRate(it.timestampMillis, it.value)
+                }
+            } else {
+                emptyList()
             }
         return HeartRateDay(date, restingHeartRate, samples)
     }
 
-    private fun DayEntity.toBodyBatteryDay(date: LocalDate): BodyBatteryDay? {
+    private fun DayEntity.toBodyBatteryDay(
+        date: LocalDate,
+        includeSeries: Boolean,
+    ): BodyBatteryDay? {
         if (bodyBatterySeriesJson == null && bodyBatteryAtWake == null && bodyBatteryDuringSleep == null) return null
         val series =
-            decodeSamples(bodyBatterySeriesJson).map {
-                BodyBatteryDay.TimedLevel(it.timestampMillis, it.value)
+            if (includeSeries) {
+                decodeSamples(bodyBatterySeriesJson).map {
+                    BodyBatteryDay.TimedLevel(it.timestampMillis, it.value)
+                }
+            } else {
+                emptyList()
             }
         return BodyBatteryDay(date, bodyBatteryAtWake, bodyBatteryDuringSleep, series)
     }

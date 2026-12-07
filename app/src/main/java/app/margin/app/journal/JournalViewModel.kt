@@ -79,7 +79,7 @@ class JournalViewModel
                     )
                 }
                 val from = date.epochDay - CORRELATION_HISTORY_DAYS
-                val days = dayRepository.daysBetween(from, date.epochDay)
+                val days = dayRepository.daysSummaryBetween(from, date.epochDay)
                 val journals = dayRepository.journalsBetween(from, date.epochDay).associateBy { it.calendarDate.epochDay }
                 val paired = days.map { it to journals[it.calendarDate.epochDay] }
                 val correlations = JournalCorrelations.compute(paired)

@@ -214,6 +214,13 @@ class TodayViewModel
             refreshTick.value += 1
         }
 
+        fun refreshIfDateChanged() {
+            val loadedToday = _state.value.todayEpochDay
+            if (loadedToday <= 0L || loadedToday != currentDate().epochDay) {
+                refresh()
+            }
+        }
+
         fun jumpToToday() {
             selectedOffset.value = 0
         }

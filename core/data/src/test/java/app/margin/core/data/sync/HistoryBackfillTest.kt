@@ -36,7 +36,7 @@ internal class HistoryBackfillTest {
     private lateinit var backfill: HistoryBackfill
     private val today = LocalDate.parse("2026-11-22")
     private val zone = ZoneId.of("UTC")
-    private val requests = mutableListOf<String>()
+    private val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
 
     @BeforeEach
     fun setUp() {

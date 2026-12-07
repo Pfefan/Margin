@@ -57,7 +57,7 @@ fun TrendsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     LifecycleResumeEffect(viewModel) {
-        viewModel.refresh()
+        viewModel.refreshIfDateChanged()
         onPauseOrDispose {}
     }
     EdgeToEdgeScaffold(includeBottomInset = includeBottomInset) {

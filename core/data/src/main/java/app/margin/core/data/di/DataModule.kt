@@ -1,5 +1,6 @@
 package app.margin.core.data.di
 
+import androidx.room.withTransaction
 import app.margin.core.data.api.BearerTokenBroker
 import app.margin.core.data.api.BearerTokenSource
 import app.margin.core.data.api.GarminApiConfig
@@ -30,6 +31,7 @@ import app.margin.core.data.sync.HistoryBackfill
 import app.margin.core.data.sync.SyncCoordinator
 import app.margin.core.data.sync.SyncRunner
 import app.margin.core.data.sync.SyncScheduler
+import app.margin.core.data.sync.TransactionRunner
 import app.margin.core.data.sync.WorkSyncScheduler
 import dagger.Binds
 import dagger.Module
@@ -68,6 +70,11 @@ object DataModule {
     @Provides
     @Singleton
     internal fun provideDatabase(access: DatabaseAccess): MarginDatabase = access.database()
+
+    @Provides
+    @Singleton
+    internal fun provideTransactionRunner(db: MarginDatabase): TransactionRunner =
+        TransactionRunner { block -> db.withTransaction { block() } }
 
     @Provides internal fun provideDayDao(db: MarginDatabase): DayDao = db.dayDao()
 

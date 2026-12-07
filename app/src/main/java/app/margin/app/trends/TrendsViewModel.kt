@@ -71,14 +71,16 @@ class TrendsViewModel
 
         private data class HistoryData(
             val todayEpochDay: Long,
-            val days: List<DayMetrics>,
-            val journals: Map<Long, JournalDay>,
+            val seriesByMetric: Map<TrendMetric, List<TrendPoint>>,
             val weeklyReview: WeeklyReviewSummary?,
         )
 
         init {
             viewModelScope.launch(ioDispatcher) {
-                loadHistory()
+                val today = currentEpochDay()
+                launch {
+                    dayRepository.observeDay(today).collect { loadHistory() }
+                }
                 combine(cachedHistory, selectedMetric, selectedRange) { history, metric, range ->
                     if (history == null) {
                         TrendsUiState(metric = metric, range = range, isLoading = true)
@@ -101,11 +103,20 @@ class TrendsViewModel
             viewModelScope.launch(ioDispatcher) { loadHistory() }
         }
 
+        fun refreshIfDateChanged() {
+            val cached = cachedHistory.value
+            if (cached == null || cached.todayEpochDay != currentEpochDay()) {
+                refresh()
+            }
+        }
+
+        private fun currentEpochDay(): Long =
+            java.time.LocalDate
+                .now(clock)
+                .toEpochDay()
+
         private suspend fun loadHistory() {
-            val today =
-                java.time.LocalDate
-                    .now(clock)
-                    .toEpochDay()
+            val today = currentEpochDay()
             val from = today - HISTORY_WINDOW_DAYS
             val days = dayRepository.daysBetween(from, today).filter { it.hasAnySignal }
             val journals = dayRepository.journalsBetween(from, today).associateBy { it.calendarDate.epochDay }
@@ -114,7 +125,8 @@ class TrendsViewModel
                     .getOffset(Instant.now(clock))
                     .totalSeconds
             val weeklyReview = WeeklyReviewAnalyzer.analyze(days, journals, today, zoneOffsetSeconds)
-            cachedHistory.value = HistoryData(today, days, journals, weeklyReview)
+            val series = precomputeAllSeries(today, days, journals)
+            cachedHistory.value = HistoryData(today, series, weeklyReview)
         }
 
         private fun buildUiState(
@@ -123,7 +135,7 @@ class TrendsViewModel
             range: TrendRange,
         ): TrendsUiState {
             val cutoff = history.todayEpochDay - (range.days - 1)
-            val allPoints = extractPoints(history, metric)
+            val allPoints = history.seriesByMetric[metric].orEmpty()
             val windowed = allPoints.filter { it.epochDay >= cutoff }
             val values = windowed.map { it.value }
             val baselineValues = allPoints.takeLast(BASELINE_DAYS).map { it.value }.sorted()
@@ -142,39 +154,35 @@ class TrendsViewModel
             )
         }
 
-        private fun extractPoints(
-            history: HistoryData,
-            metric: TrendMetric,
-        ): List<TrendPoint> {
-            val pairs = history.days.map { it to history.journals[it.calendarDate.epochDay] }
-            val zones = history.days.lastOrNull { it.heartRateZones != null }?.heartRateZones
-            return history.days.mapNotNull { day ->
-                val value =
-                    when (metric) {
-                        TrendMetric.RECOVERY -> {
-                            val baseline = BaselineBuilder.build(pairs, day.calendarDate)
-                            RecoveryScorer.score(day, baseline).value?.toDouble()
-                        }
-
-                        TrendMetric.STRAIN -> {
-                            val isToday = day.calendarDate.epochDay == history.todayEpochDay
-                            StrainScorer.score(day, zones, allowPartial = isToday).value?.let { it * MAX_STRAIN_21 / SCALE_100 }
-                        }
-
-                        TrendMetric.HRV -> {
-                            day.hrv?.lastNightAvgMs?.toDouble()
-                        }
-
-                        TrendMetric.RHR -> {
-                            day.heartRate?.restingHeartRate?.toDouble()
-                        }
-
-                        TrendMetric.SLEEP -> {
-                            day.sleep?.totalSleepSeconds?.let { it / SECONDS_PER_HOUR }
-                        }
-                    } ?: return@mapNotNull null
-                TrendPoint(day.calendarDate.epochDay, value)
+        private fun precomputeAllSeries(
+            todayEpochDay: Long,
+            days: List<DayMetrics>,
+            journals: Map<Long, JournalDay>,
+        ): Map<TrendMetric, List<TrendPoint>> {
+            val pairs = days.map { it to journals[it.calendarDate.epochDay] }
+            val zones = days.lastOrNull { it.heartRateZones != null }?.heartRateZones
+            val buckets = TrendMetric.entries.associateWith { mutableListOf<TrendPoint>() }
+            days.forEach { day ->
+                val epoch = day.calendarDate.epochDay
+                val baseline = BaselineBuilder.build(pairs, day.calendarDate)
+                RecoveryScorer.score(day, baseline).value?.let {
+                    buckets.getValue(TrendMetric.RECOVERY).add(TrendPoint(epoch, it.toDouble()))
+                }
+                val isToday = epoch == todayEpochDay
+                StrainScorer.score(day, zones, allowPartial = isToday).value?.let {
+                    buckets.getValue(TrendMetric.STRAIN).add(TrendPoint(epoch, it * MAX_STRAIN_21 / SCALE_100))
+                }
+                day.hrv?.lastNightAvgMs?.let {
+                    buckets.getValue(TrendMetric.HRV).add(TrendPoint(epoch, it.toDouble()))
+                }
+                day.heartRate?.restingHeartRate?.let {
+                    buckets.getValue(TrendMetric.RHR).add(TrendPoint(epoch, it.toDouble()))
+                }
+                day.sleep?.totalSleepSeconds?.let {
+                    buckets.getValue(TrendMetric.SLEEP).add(TrendPoint(epoch, it / SECONDS_PER_HOUR))
+                }
             }
+            return buckets
         }
 
         private fun quartiles(sorted: List<Double>): Pair<Double?, Double?> {

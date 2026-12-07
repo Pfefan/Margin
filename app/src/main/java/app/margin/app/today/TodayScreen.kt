@@ -67,7 +67,7 @@ fun TodayScreen(
 ) {
     val state by viewModel.state.collectAsState()
     LifecycleResumeEffect(viewModel) {
-        viewModel.refresh()
+        viewModel.refreshIfDateChanged()
         onPauseOrDispose {}
     }
     LaunchedEffect(state.selectedEpochDay) {

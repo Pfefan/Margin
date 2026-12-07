@@ -14,6 +14,11 @@ interface DayRepository {
         toEpochDay: Long,
     ): List<DayMetrics>
 
+    suspend fun daysSummaryBetween(
+        fromEpochDay: Long,
+        toEpochDay: Long,
+    ): List<DayMetrics> = daysBetween(fromEpochDay, toEpochDay)
+
     fun observeJournal(dateEpochDay: Long): Flow<JournalDay?>
 
     fun observeJournalsBetween(

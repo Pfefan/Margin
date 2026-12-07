@@ -30,6 +30,17 @@ internal class DefaultDayRepository
         override suspend fun daysBetween(
             fromEpochDay: Long,
             toEpochDay: Long,
+        ): List<DayMetrics> = loadDaysBetween(fromEpochDay, toEpochDay, includeSeries = true)
+
+        override suspend fun daysSummaryBetween(
+            fromEpochDay: Long,
+            toEpochDay: Long,
+        ): List<DayMetrics> = loadDaysBetween(fromEpochDay, toEpochDay, includeSeries = false)
+
+        private suspend fun loadDaysBetween(
+            fromEpochDay: Long,
+            toEpochDay: Long,
+            includeSeries: Boolean,
         ): List<DayMetrics> {
             val days = dayDao.daysBetween(fromEpochDay, toEpochDay)
             if (days.isEmpty()) return emptyList()
@@ -40,6 +51,7 @@ internal class DefaultDayRepository
                     entity = entity,
                     workouts = workoutsByDay[entity.dateEpochDay].orEmpty(),
                     zones = zonesByDay[entity.dateEpochDay],
+                    includeSeries = includeSeries,
                 )
             }
         }
