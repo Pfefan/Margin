@@ -250,4 +250,67 @@
     <string name="settings_language_system">System</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_de">Deutsch</string>
+
+    <!-- Intraday energy & workout HR curve -->
+    <string name="intraday_card_title">Intraday energy &amp; HR</string>
+    <string name="intraday_tab_body_battery">Body Battery</string>
+    <string name="intraday_tab_heart_rate">Heart rate</string>
+    <string name="intraday_bb_peak">Peak</string>
+    <string name="intraday_bb_low">Low</string>
+    <string name="intraday_bb_net">Drain</string>
+    <string name="intraday_hr_avg">Average</string>
+    <string name="intraday_hr_max">Max</string>
+    <string name="intraday_hr_resting">Resting</string>
+    <string name="workout_detail_strain">Activity strain</string>
+    <string name="workout_detail_avg_hr">Avg HR</string>
+    <string name="workout_detail_max_hr">Max HR</string>
+    <string name="workout_detail_hr_curve">Heart rate curve</string>
+
+    <!-- Journal upgrade & Overview quick journal -->
+    <string name="journal_autofill_yesterday">Auto-fill from yesterday</string>
+    <string name="journal_autofill_done">Copied yesterday\'s habits</string>
+    <string name="journal_last_time_label">Last time</string>
+    <string name="journal_time_label">Time of day</string>
+    <string name="journal_time_earlier">30 minutes earlier</string>
+    <string name="journal_time_later">30 minutes later</string>
+    <string name="journal_custom_section">Custom habits</string>
+    <string name="journal_custom_empty">Add your own habits (e.g. magnesium, meditation, sauna) to track their impact on recovery.</string>
+    <string name="journal_custom_add">+ Add habit</string>
+    <string name="journal_custom_delete">Remove %1$s</string>
+    <string name="journal_custom_dialog_title">New habit</string>
+    <string name="journal_custom_name_placeholder">Habit name</string>
+    <string name="journal_custom_track_qty">Track count</string>
+    <string name="journal_custom_track_time">Track time of day</string>
+    <string name="journal_custom_dialog_add">Add</string>
+    <string name="journal_note_section">Daily note</string>
+    <string name="journal_note_placeholder">Anything notable about yesterday or how you feel today?</string>
+    <string name="today_quick_journal_title">Daily journal</string>
+    <string name="today_quick_journal_clean">No habits flagged</string>
+    <string name="today_quick_journal_note_saved">Note saved</string>
+    <string name="today_quick_journal_prompt">Log yesterday\'s habits and your morning feel.</string>
+    <string name="today_quick_journal_autofill">Auto-fill yesterday</string>
+    <string name="today_quick_journal_open">Open journal</string>
+
+    <!-- Home screen Glance widget & notifications -->
+    <string name="widget_description">Sleep, Recovery, and Strain rings from Margin</string>
+    <string name="widget_refresh">SYNC</string>
+    <string name="widget_day_today">Today</string>
+    <string name="widget_day_yesterday">Yesterday</string>
+    <string name="notification_channel_morning_name">Morning recovery</string>
+    <string name="notification_channel_morning_desc">Daily recovery summary after overnight sync finishes</string>
+    <string name="notification_channel_bedtime_name">Bedtime reminder</string>
+    <string name="notification_channel_bedtime_desc">Wind-down nudge based on your Sleep Planner bedtime</string>
+    <string name="notification_morning_title">Recovery %1$d%% · %2$s</string>
+    <string name="notification_morning_sleep_part">Sleep %1$sh (%2$d%%)</string>
+    <string name="notification_morning_fallback_body">Open Margin to review today\'s recovery and strain target.</string>
+    <string name="notification_zone_green">Green</string>
+    <string name="notification_zone_yellow">Yellow</string>
+    <string name="notification_zone_red">Red</string>
+    <string name="notification_bedtime_title">Time to wind down</string>
+    <string name="notification_bedtime_body">Recommended bedtime is %1$s (in %2$d min).</string>
+    <string name="settings_notifications_section">Notifications</string>
+    <string name="settings_notifications_morning_title">Morning recovery summary</string>
+    <string name="settings_notifications_morning_desc">Notify once today\'s recovery score is synced</string>
+    <string name="settings_notifications_bedtime_title">Bedtime reminder</string>
+    <string name="settings_notifications_bedtime_desc">Remind 30 min before Sleep Planner\'s recommended bedtime</string>
 </resources>

@@ -1,8 +1,10 @@
 package app.margin.core.data.repo
 
+import app.margin.core.domain.model.CustomHabitDefinition
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.JournalDay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 interface DayRepository {
     fun observeDay(dateEpochDay: Long): Flow<DayMetrics?>
@@ -34,4 +36,12 @@ interface DayRepository {
     ): List<JournalDay>
 
     suspend fun upsertJournal(entry: JournalDay)
+
+    fun observeCustomHabits(): Flow<List<CustomHabitDefinition>> = flowOf(emptyList())
+
+    suspend fun customHabits(): List<CustomHabitDefinition> = emptyList()
+
+    suspend fun upsertCustomHabit(habit: CustomHabitDefinition) = Unit
+
+    suspend fun deleteCustomHabit(id: String) = Unit
 }

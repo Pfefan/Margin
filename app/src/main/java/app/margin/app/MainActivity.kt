@@ -102,6 +102,7 @@ private fun MarginAppScaffold() {
                     AppScreen.TODAY -> {
                         TodayScreen(
                             onOpenSettings = { screen = AppScreen.SETTINGS },
+                            onOpenJournal = { screen = AppScreen.JOURNAL },
                             onSelectedDayChanged = { selectedEpochDay = it },
                             includeBottomInset = false,
                         )

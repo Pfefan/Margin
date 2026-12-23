@@ -60,8 +60,11 @@ internal class DatabaseAccess
                     Room
                         .databaseBuilder(context, MarginDatabase::class.java, DB_NAME)
                         .openHelperFactory(SupportOpenHelperFactory(passphrase))
-                        .addMigrations(MarginDatabase.MIGRATION_1_2, MarginDatabase.MIGRATION_2_3)
-                        .build()
+                        .addMigrations(
+                            MarginDatabase.MIGRATION_1_2,
+                            MarginDatabase.MIGRATION_2_3,
+                            MarginDatabase.MIGRATION_3_4,
+                        ).build()
                 state = DatabaseState.READY
                 logger.event(EVENT_DB_OPENED)
                 db

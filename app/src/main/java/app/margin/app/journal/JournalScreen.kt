@@ -22,15 +22,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -80,49 +80,97 @@ internal fun JournalScreenContent(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
     val savedMessage = stringResource(R.string.journal_saved)
+    val autoFillMessage = stringResource(R.string.journal_autofill_done)
+    var showAddHabitDialog by remember { mutableStateOf(false) }
+
     EdgeToEdgeScaffold(includeBottomInset = includeBottomInset) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = Spacing.Double, vertical = Spacing.Double),
-                verticalArrangement = Arrangement.spacedBy(Spacing.Double),
-            ) {
-                JournalHeader(state.date, onBack)
-                Text(text = stringResource(R.string.journal_hint), style = TypeRamp.BodySmall, color = Palette.OnCanvasMid)
-                SectionCard(title = stringResource(R.string.journal_habits_section)) {
-                    JournalHabit.entries.forEachIndexed { index, habit ->
-                        if (index > 0) HorizontalDivider(color = Palette.Divider)
-                        HabitRow(habit, state.entries[habit], events)
-                    }
-                }
-                SectionCard(title = stringResource(R.string.journal_morning_section)) {
-                    MorningRatingRow(state.morningRating, events)
-                }
-                PrimaryButton(
-                    text = stringResource(R.string.journal_save),
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        events.onSave()
-                        if (onBack != null) {
-                            onBack()
-                        } else {
-                            scope.launch { snackbarHostState.showSnackbar(savedMessage) }
-                        }
-                    },
-                )
-                CalibrationCard(state)
-                CorrelationsCard(state)
-            }
+            JournalScrollBody(
+                state = state,
+                events = events,
+                onBack = onBack,
+                onShowAddHabit = { showAddHabitDialog = true },
+                onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+                savedMessage = savedMessage,
+                autoFillMessage = autoFillMessage,
+            )
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(Spacing.Double),
             )
         }
+    }
+
+    if (showAddHabitDialog) {
+        AddCustomHabitDialog(
+            onConfirm = { name, trackQty, trackTime ->
+                events.onAddCustomHabit(name, trackQty, trackTime)
+                showAddHabitDialog = false
+            },
+            onDismiss = { showAddHabitDialog = false },
+        )
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun JournalScrollBody(
+    state: JournalUiState,
+    events: JournalEvents,
+    onBack: (() -> Unit)?,
+    onShowAddHabit: () -> Unit,
+    onNotify: (String) -> Unit,
+    savedMessage: String,
+    autoFillMessage: String,
+) {
+    val haptics = LocalHapticFeedback.current
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.Double, vertical = Spacing.Double),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Double),
+    ) {
+        JournalHeader(state.date, onBack)
+        Text(text = stringResource(R.string.journal_hint), style = TypeRamp.BodySmall, color = Palette.OnCanvasMid)
+        if (state.canAutoFillYesterday) {
+            SecondaryButton(
+                text = stringResource(R.string.journal_autofill_yesterday),
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    events.onAutoFillYesterday()
+                    onNotify(autoFillMessage)
+                },
+            )
+        }
+        SectionCard(title = stringResource(R.string.journal_habits_section)) {
+            JournalHabit.entries.forEachIndexed { index, habit ->
+                if (index > 0) HorizontalDivider(color = Palette.Divider)
+                HabitRow(habit, state.entries[habit], events)
+            }
+        }
+        CustomHabitsCard(
+            habits = state.customHabits,
+            entries = state.customEntries,
+            events = events,
+            onAddClick = onShowAddHabit,
+        )
+        SectionCard(title = stringResource(R.string.journal_morning_section)) {
+            MorningRatingRow(state.morningRating, events)
+        }
+        JournalNoteCard(note = state.note, onNoteChanged = events::onNoteChanged)
+        PrimaryButton(
+            text = stringResource(R.string.journal_save),
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                events.onSave()
+                if (onBack != null) onBack() else onNotify(savedMessage)
+            },
+        )
+        CalibrationCard(state)
+        CorrelationsCard(state)
     }
 }
 
@@ -200,6 +248,7 @@ private fun CalibrationCard(state: JournalUiState) {
 @Composable
 private fun CorrelationsCard(state: JournalUiState) {
     SectionCard(title = stringResource(R.string.journal_correlations_section)) {
+        val hasAnyBars = state.correlationBars.isNotEmpty() || state.customCorrelationBars.isNotEmpty()
         when {
             !state.correlationsReady -> {
                 Text(
@@ -209,14 +258,21 @@ private fun CorrelationsCard(state: JournalUiState) {
                 )
             }
 
-            state.correlationBars.isEmpty() && state.correlationLines.isEmpty() -> {
+            !hasAnyBars && state.correlationLines.isEmpty() -> {
                 Text(text = stringResource(R.string.journal_correlations_none), style = TypeRamp.Body, color = Palette.OnCanvasMid)
             }
 
-            state.correlationBars.isNotEmpty() -> {
+            hasAnyBars -> {
                 state.correlationBars.forEach { bar ->
                     DivergingImpactBar(
                         label = habitLabel(bar.habit),
+                        deltaPoints = bar.deltaPoints,
+                        sampleCount = bar.sampleCount,
+                    )
+                }
+                state.customCorrelationBars.forEach { bar ->
+                    DivergingImpactBar(
+                        label = bar.habitName,
                         deltaPoints = bar.deltaPoints,
                         sampleCount = bar.sampleCount,
                     )
@@ -239,88 +295,50 @@ private fun HabitRow(
     events: JournalEvents,
 ) {
     val haptics = LocalHapticFeedback.current
-    val logged = entry?.logged == true
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.Half),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Base),
-    ) {
-        Text(
-            text = habitLabel(habit),
-            style = TypeRamp.Body,
-            color = Palette.OnCanvasHigh,
-            modifier = Modifier.weight(1f),
-        )
-        val hasQuantity = habit == JournalHabit.ALCOHOL || habit == JournalHabit.LATE_CAFFEINE
-        if (entry != null && entry.logged && hasQuantity) {
-            QuantityStepper(
-                quantity = entry.quantity ?: DEFAULT_QUANTITY,
-                onChange = { next ->
+    val activeEntry = entry?.takeIf { it.logged }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Half)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.Half),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Base),
+        ) {
+            Text(
+                text = habitLabel(habit),
+                style = TypeRamp.Body,
+                color = Palette.OnCanvasHigh,
+                modifier = Modifier.weight(1f),
+            )
+            if (activeEntry != null && habit.hasQuantity()) {
+                JournalQuantityStepper(
+                    quantity = activeEntry.quantity ?: DEFAULT_QUANTITY,
+                    onChange = { next ->
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        events.onQuantityChanged(habit, next)
+                    },
+                )
+            }
+            Switch(
+                checked = activeEntry != null,
+                onCheckedChange = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    events.onQuantityChanged(habit, next)
+                    events.onToggleHabit(habit)
                 },
             )
         }
-        Switch(
-            checked = logged,
-            onCheckedChange = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                events.onToggleHabit(habit)
-            },
-        )
-    }
-}
-
-@Composable
-private fun QuantityStepper(
-    quantity: Int,
-    onChange: (Int) -> Unit,
-) {
-    val decreaseDesc = stringResource(R.string.journal_qty_decrease)
-    val increaseDesc = stringResource(R.string.journal_qty_increase)
-    Surface(
-        shape = Shapes.Pill,
-        color = Palette.Canvas,
-        border = BorderStroke(1.dp, Palette.Divider),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(STEPPER_BUTTON_SIZE)
-                        .semantics { contentDescription = decreaseDesc }
-                        .clickable(enabled = quantity > MIN_QUANTITY) { onChange(quantity - 1) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "\u2212",
-                    style = TypeRamp.MetricValueSmall,
-                    color = if (quantity > MIN_QUANTITY) Palette.OnCanvasHigh else Palette.OnCanvasFaint,
-                )
-            }
-            Text(
-                text = quantity.toString(),
-                style = TypeRamp.MetricValueSmall,
-                color = Palette.PrimaryAction,
-                modifier = Modifier.padding(horizontal = Spacing.Half),
+        if (activeEntry != null && habit.hasTime()) {
+            TimeOfDayStepperRow(
+                label = stringResource(R.string.journal_last_time_label),
+                minutesOfDay = activeEntry.timeMinutesOfDay ?: DEFAULT_BUILT_IN_TIME,
+                onChange = { events.onTimeChanged(habit, it) },
             )
-            Box(
-                modifier =
-                    Modifier
-                        .size(STEPPER_BUTTON_SIZE)
-                        .semantics { contentDescription = increaseDesc }
-                        .clickable(enabled = quantity < MAX_QUANTITY) { onChange(quantity + 1) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "+",
-                    style = TypeRamp.MetricValueSmall,
-                    color = if (quantity < MAX_QUANTITY) Palette.OnCanvasHigh else Palette.OnCanvasFaint,
-                )
-            }
         }
     }
 }
+
+private fun JournalHabit.hasQuantity(): Boolean = this == JournalHabit.ALCOHOL || this == JournalHabit.LATE_CAFFEINE
+
+private fun JournalHabit.hasTime(): Boolean =
+    this == JournalHabit.LATE_CAFFEINE || this == JournalHabit.LATE_MEAL || this == JournalHabit.ALCOHOL
 
 @Composable
 private fun MorningRatingRow(
@@ -408,10 +426,8 @@ private object NoOpEvents : JournalEvents {
 }
 
 private val MORNING_RATING_RANGE = JournalViewModel.MORNING_RATING_RANGE
-private val STEPPER_BUTTON_SIZE = 40.dp
 private const val DEFAULT_QUANTITY = 1
-private const val MIN_QUANTITY = 1
-private const val MAX_QUANTITY = 12
+private const val DEFAULT_BUILT_IN_TIME = 20 * 60
 private const val PREVIEW_DATE_EPOCH_DAY = 20_000L
 private const val PREVIEW_ALCOHOL_QUANTITY = 2
 private const val PREVIEW_MORNING_RATING = 4

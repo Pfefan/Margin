@@ -43,6 +43,8 @@ data class SettingsUiState(
     val syncReport: SyncReport = SyncReport.EMPTY,
     val databaseState: DatabaseState = DatabaseState.READY,
     val confirmAction: ConfirmAction = ConfirmAction.NONE,
+    val morningRecoveryNotificationsEnabled: Boolean = true,
+    val bedtimeReminderNotificationsEnabled: Boolean = true,
 )
 
 enum class ConfirmAction {

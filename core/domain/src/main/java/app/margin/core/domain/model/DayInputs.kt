@@ -103,6 +103,8 @@ data class JournalDay(
     val calendarDate: LocalDate,
     val entries: Map<JournalHabit, HabitEntry>,
     val morningRating: Int?,
+    val customEntries: Map<String, HabitEntry> = emptyMap(),
+    val note: String? = null,
 )
 
 enum class JournalHabit {
@@ -115,11 +117,20 @@ enum class JournalHabit {
 }
 
 @kotlinx.serialization.Serializable
+data class CustomHabitDefinition(
+    val id: String,
+    val name: String,
+    val supportsQuantity: Boolean = false,
+    val supportsTime: Boolean = false,
+)
+
+@kotlinx.serialization.Serializable
 data class HabitEntry(
     val logged: Boolean,
-    val quantity: Int?,
+    val quantity: Int? = null,
+    val timeMinutesOfDay: Int? = null,
 ) {
     companion object {
-        val NotLogged = HabitEntry(logged = false, quantity = null)
+        val NotLogged = HabitEntry(logged = false, quantity = null, timeMinutesOfDay = null)
     }
 }

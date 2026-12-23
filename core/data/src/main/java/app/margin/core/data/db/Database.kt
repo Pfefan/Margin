@@ -142,7 +142,8 @@ internal data class ZoneFloorsEntity(
 @Serializable
 internal data class HabitEntryData(
     val logged: Boolean,
-    val quantity: Int?,
+    val quantity: Int? = null,
+    val timeMinutesOfDay: Int? = null,
 )
 
 @Entity(tableName = "journal")
@@ -150,6 +151,17 @@ internal data class JournalEntity(
     @PrimaryKey val dateEpochDay: Long,
     val habitsJson: String,
     val morningRating: Int?,
+    val customHabitsJson: String? = null,
+    val note: String? = null,
+)
+
+@Entity(tableName = "custom_habits")
+internal data class CustomHabitEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val supportsQuantity: Boolean,
+    val supportsTime: Boolean,
+    val sortOrder: Int,
 )
 
 @Entity(tableName = "meta")
@@ -314,6 +326,21 @@ internal interface JournalDao {
 }
 
 @Dao
+internal interface CustomHabitDao {
+    @Query("SELECT * FROM custom_habits ORDER BY sortOrder ASC, name ASC")
+    fun observeAll(): Flow<List<CustomHabitEntity>>
+
+    @Query("SELECT * FROM custom_habits ORDER BY sortOrder ASC, name ASC")
+    suspend fun all(): List<CustomHabitEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(habit: CustomHabitEntity)
+
+    @Query("DELETE FROM custom_habits WHERE id = :id")
+    suspend fun deleteById(id: String)
+}
+
+@Dao
 internal interface MetaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(entity: MetaEntity)
@@ -326,8 +353,15 @@ internal interface MetaDao {
 }
 
 @Database(
-    entities = [DayEntity::class, WorkoutEntity::class, ZoneFloorsEntity::class, JournalEntity::class, MetaEntity::class],
-    version = 3,
+    entities = [
+        DayEntity::class,
+        WorkoutEntity::class,
+        ZoneFloorsEntity::class,
+        JournalEntity::class,
+        CustomHabitEntity::class,
+        MetaEntity::class,
+    ],
+    version = 4,
     exportSchema = false,
 )
 abstract class MarginDatabase : RoomDatabase() {
@@ -336,6 +370,8 @@ abstract class MarginDatabase : RoomDatabase() {
     internal abstract fun dayStatsDao(): DayStatsDao
 
     internal abstract fun journalDao(): JournalDao
+
+    internal abstract fun customHabitDao(): CustomHabitDao
 
     internal abstract fun metaDao(): MetaDao
 
@@ -354,6 +390,23 @@ abstract class MarginDatabase : RoomDatabase() {
                     db.execSQL("ALTER TABLE days ADD COLUMN hrSampleCount INTEGER")
                     db.execSQL("ALTER TABLE days ADD COLUMN bodyBatterySampleCount INTEGER")
                     db.execSQL("ALTER TABLE days ADD COLUMN trimpLoad REAL")
+                }
+            }
+
+        val MIGRATION_3_4: Migration =
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE journal ADD COLUMN customHabitsJson TEXT")
+                    db.execSQL("ALTER TABLE journal ADD COLUMN note TEXT")
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `custom_habits` (" +
+                            "`id` TEXT NOT NULL, " +
+                            "`name` TEXT NOT NULL, " +
+                            "`supportsQuantity` INTEGER NOT NULL, " +
+                            "`supportsTime` INTEGER NOT NULL, " +
+                            "`sortOrder` INTEGER NOT NULL, " +
+                            "PRIMARY KEY(`id`))",
+                    )
                 }
             }
     }

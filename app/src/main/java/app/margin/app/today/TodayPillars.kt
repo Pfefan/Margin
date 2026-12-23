@@ -52,6 +52,8 @@ internal fun OverviewPillar(
     state: TodayUiState,
     onSelectPillar: (HomePillar) -> Unit,
     onSelectWorkout: (WorkoutSummaryUi) -> Unit = {},
+    onOpenJournal: () -> Unit = {},
+    onAutoFillYesterdayJournal: () -> Unit = {},
 ) {
     Column(
         modifier =
@@ -64,7 +66,13 @@ internal fun OverviewPillar(
         StatusNotes(state)
         ScoreGaugeRow(state, onSelectPillar)
         DailyGuidanceCard(state.guidance)
+        QuickJournalCard(
+            journal = state.quickJournal,
+            onOpenJournal = onOpenJournal,
+            onAutoFillYesterday = onAutoFillYesterdayJournal,
+        )
         KeyMetricsGrid(state.keyMetrics)
+        IntradayEnergyCard(state.intradayEnergy)
         SummaryCard(state.summaryLines)
         WorkoutsCard(state.workouts, onSelectWorkout)
         AlertsCard(state.alerts)
@@ -532,6 +540,7 @@ internal fun StrainPillar(
             }
         }
         WorkoutsCard(state.workouts, onSelectWorkout)
+        IntradayEnergyCard(state.intradayEnergy)
         DerivedSignalsCard(nocturnalHr = null, bodyBatteryDrain = state.bodyBatteryDrain)
         Spacer(modifier = Modifier.height(Spacing.Triple))
     }

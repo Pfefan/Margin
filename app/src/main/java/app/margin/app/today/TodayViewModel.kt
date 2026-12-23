@@ -3,6 +3,8 @@ package app.margin.app.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.margin.app.di.IoDispatcher
+import app.margin.app.notifications.NoOpNotificationControls
+import app.margin.app.notifications.NotificationControls
 import app.margin.core.data.repo.DayRepository
 import app.margin.core.data.repo.KeyRepository
 import app.margin.core.data.sync.SyncScheduler
@@ -13,6 +15,7 @@ import app.margin.core.domain.insights.NocturnalHrSummary
 import app.margin.core.domain.insights.SleepGoalMode
 import app.margin.core.domain.insights.SleepPlanSummary
 import app.margin.core.domain.journal.JournalCorrelations
+import app.margin.core.domain.model.CustomHabitDefinition
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.JournalDay
 import app.margin.core.domain.model.LocalDate
@@ -63,6 +66,10 @@ data class WorkoutSummaryUi(
     val anaerobicTe: Double? = null,
     val bodyBatteryDrain: Int? = null,
     val zoneSeconds: List<Int>,
+    val hrSamples: List<app.margin.core.design.components.IntradayPoint> = emptyList(),
+    val avgHrBpm: Int? = null,
+    val maxHrBpm: Int? = null,
+    val activityStrain21: Double? = null,
 )
 
 data class SleepStagesUi(
@@ -85,6 +92,29 @@ data class KeyMetricsUi(
     val rhrDeltaBpm: Int? = null,
     val bodyBatteryAtWake: Int? = null,
     val steps: Int? = null,
+)
+
+data class IntradayEnergyUi(
+    val bodyBattery: List<app.margin.core.design.components.IntradayPoint> = emptyList(),
+    val heartRate: List<app.margin.core.design.components.IntradayPoint> = emptyList(),
+    val restingHrBpm: Int? = null,
+    val bbPeak: Int? = null,
+    val bbLow: Int? = null,
+    val hrAvg: Int? = null,
+    val hrMax: Int? = null,
+) {
+    val hasBodyBattery: Boolean get() = bodyBattery.size >= 2
+    val hasHeartRate: Boolean get() = heartRate.size >= 2
+    val hasAny: Boolean get() = hasBodyBattery || hasHeartRate
+}
+
+data class QuickJournalUi(
+    val logged: Boolean = false,
+    val loggedBuiltInHabits: List<app.margin.core.domain.model.JournalHabit> = emptyList(),
+    val loggedCustomNames: List<String> = emptyList(),
+    val morningRating: Int? = null,
+    val hasNote: Boolean = false,
+    val canAutoFillYesterday: Boolean = false,
 )
 
 data class TodayUiState(
@@ -112,6 +142,8 @@ data class TodayUiState(
     val missing: List<MissingInput> = emptyList(),
     val drivers: List<RecoveryDriver> = emptyList(),
     val workouts: List<WorkoutSummaryUi> = emptyList(),
+    val intradayEnergy: IntradayEnergyUi? = null,
+    val quickJournal: QuickJournalUi? = null,
     val nocturnalHr: NocturnalHrSummary? = null,
     val bodyBatteryDrain: BodyBatteryDrainSummary? = null,
     val recentRecoveryPoints: List<Pair<Long, Int>> = emptyList(),
@@ -127,6 +159,8 @@ data class TodayUiState(
 
 internal data class TodayActions(
     val onOpenSettings: () -> Unit = {},
+    val onOpenJournal: () -> Unit = {},
+    val onAutoFillYesterdayJournal: () -> Unit = {},
     val onPreviousDay: () -> Unit = {},
     val onNextDay: () -> Unit = {},
     val onJumpToToday: () -> Unit = {},
@@ -147,6 +181,7 @@ class TodayViewModel
         private val clock: Clock,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         private val sleepPlannerStore: SleepPlannerStore = InMemorySleepPlannerStore(),
+        private val notificationControls: NotificationControls = NoOpNotificationControls,
     ) : ViewModel() {
         private val _state = MutableStateFlow(TodayUiState())
         val state: StateFlow<TodayUiState> = _state.asStateFlow()
@@ -161,6 +196,7 @@ class TodayViewModel
             val today: LocalDate,
             val days: List<DayMetrics>,
             val journals: Map<Long, JournalDay>,
+            val customHabits: List<CustomHabitDefinition>,
             val earliestSignalEpochDay: Long?,
             val hasApiKey: Boolean,
             val calendarScores: Map<Long, Int>,
@@ -176,7 +212,8 @@ class TodayViewModel
                         combine(
                             dayRepository.observeDay(today.epochDay),
                             dayRepository.observeJournalsBetween(fromEpochDay, today.epochDay),
-                        ) { _, journalList ->
+                            dayRepository.observeCustomHabits(),
+                        ) { _, journalList, customHabits ->
                             val summaryDays = dayRepository.daysSummaryBetween(fromEpochDay, today.epochDay)
                             val recentFull =
                                 dayRepository
@@ -189,9 +226,9 @@ class TodayViewModel
                             val calendar = TodayStateBuilder.calendarScores(days, journals)
                             val correlations =
                                 JournalCorrelations
-                                    .compute(days.map { it to journals[it.calendarDate.epochDay] })
+                                    .compute(days.map { it to journals[it.calendarDate.epochDay] }, customHabits)
                                     .correlations
-                            HistorySnapshot(today, days, journals, earliest, hasKey, calendar, correlations)
+                            HistorySnapshot(today, days, journals, customHabits, earliest, hasKey, calendar, correlations)
                         }
                     }
 
@@ -253,12 +290,37 @@ class TodayViewModel
         fun selectSleepGoal(goal: SleepGoalMode) {
             sleepGoal.value = goal
             sleepPlannerStore.saveGoal(goal)
+            viewModelScope.launch(ioDispatcher) {
+                runCatching { notificationControls.refreshBedtimeSchedule() }
+            }
         }
 
         fun adjustWakeMinutes(deltaMinutes: Int) {
             val updated = Math.floorMod(targetWakeMinutes.value + deltaMinutes, MINUTES_PER_DAY)
             targetWakeMinutes.value = updated
             sleepPlannerStore.saveWakeMinutes(updated)
+            viewModelScope.launch(ioDispatcher) {
+                runCatching { notificationControls.refreshBedtimeSchedule() }
+            }
+        }
+
+        fun autoFillYesterdayJournal() {
+            val targetEpochDay = _state.value.selectedEpochDay
+            if (targetEpochDay <= 0L) return
+            viewModelScope.launch(ioDispatcher) {
+                val yesterday = dayRepository.journal(targetEpochDay - 1L) ?: return@launch
+                val activeCustomIds = dayRepository.customHabits().map { it.id }.toSet()
+                val existing = dayRepository.journal(targetEpochDay)
+                dayRepository.upsertJournal(
+                    JournalDay(
+                        calendarDate = LocalDate(targetEpochDay),
+                        entries = yesterday.entries,
+                        morningRating = existing?.morningRating,
+                        customEntries = yesterday.customEntries.filterKeys { it in activeCustomIds },
+                        note = existing?.note,
+                    ),
+                )
+            }
         }
 
         private suspend fun buildState(
@@ -296,9 +358,16 @@ class TodayViewModel
                     zoneOffsetSeconds = zoneOffsetSeconds,
                     correlations = snapshot.correlations,
                 )
+            val quickJournal =
+                buildQuickJournalUi(
+                    journal = snapshot.journals[selected.epochDay],
+                    yesterdayJournal = snapshot.journals[selected.epochDay - 1L],
+                    customHabits = snapshot.customHabits,
+                )
             return TodayStateBuilder
                 .build(snapshot.today, days, snapshot.journals, texts, selected, snapshot.calendarScores, options)
                 .copy(
+                    quickJournal = quickJournal,
                     selectedEpochDay = selected.epochDay,
                     todayEpochDay = snapshot.today.epochDay,
                     canGoPrevious = snapshot.earliestSignalEpochDay != null && selected.epochDay > snapshot.earliestSignalEpochDay,

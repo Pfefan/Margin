@@ -24,9 +24,11 @@ internal class SyncWorker
         private val syncMetadata: SyncMetadataRepository,
         private val connectionState: ConnectionStateRepository,
         private val clock: Clock,
+        private val postProcessors: Set<@JvmSuppressWildcards SyncPostProcessor>,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
-            val mode = if (inputData.getBoolean(KEY_HISTORY_BACKFILL, false)) SyncMode.HISTORY else SyncMode.STANDARD
+            val isHistory = inputData.getBoolean(KEY_HISTORY_BACKFILL, false)
+            val mode = if (isHistory) SyncMode.HISTORY else SyncMode.STANDARD
             val outcome =
                 try {
                     router.runForMode(mode, LocalDate.now(clock), ZoneId.systemDefault())
@@ -36,6 +38,11 @@ internal class SyncWorker
                 }
             recordConnection(outcome)
             val result = record(outcome)
+            if (outcome is SyncOutcome.Completed && !outcome.report.hasNoSuccessfulEndpoint()) {
+                postProcessors.forEach { processor ->
+                    runCatching { processor.onSyncCompleted(isHistoryBackfill = isHistory) }
+                }
+            }
             return result
         }
 

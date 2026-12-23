@@ -22,4 +22,8 @@ interface SettingsEvents {
     fun onLoadHistory()
 
     fun onSchedulePeriodicSync()
+
+    fun onToggleMorningRecoveryNotifications(enabled: Boolean) = Unit
+
+    fun onToggleBedtimeReminderNotifications(enabled: Boolean) = Unit
 }

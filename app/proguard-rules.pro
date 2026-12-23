@@ -19,6 +19,10 @@
     <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+}
+
 -keep class com.google.crypto.tink.** { *; }
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**

@@ -62,6 +62,7 @@ import kotlinx.coroutines.launch
 fun TodayScreen(
     viewModel: TodayViewModel = hiltViewModel(),
     onOpenSettings: () -> Unit = {},
+    onOpenJournal: () -> Unit = {},
     onSelectedDayChanged: (Long) -> Unit = {},
     includeBottomInset: Boolean = true,
 ) {
@@ -78,6 +79,8 @@ fun TodayScreen(
         actions =
             TodayActions(
                 onOpenSettings = onOpenSettings,
+                onOpenJournal = onOpenJournal,
+                onAutoFillYesterdayJournal = viewModel::autoFillYesterdayJournal,
                 onPreviousDay = viewModel::showPreviousDay,
                 onNextDay = viewModel::showNextDay,
                 onJumpToToday = viewModel::jumpToToday,
@@ -198,10 +201,27 @@ private fun TodayBody(
         else -> {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 when (HomePillar.entries[page]) {
-                    HomePillar.OVERVIEW -> OverviewPillar(state, onSelectPillar, onSelectWorkout)
-                    HomePillar.SLEEP -> SleepPillar(state, actions.onSelectSleepGoal, actions.onAdjustWakeMinutes)
-                    HomePillar.RECOVERY -> RecoveryPillar(state)
-                    HomePillar.STRAIN -> StrainPillar(state, onSelectWorkout)
+                    HomePillar.OVERVIEW -> {
+                        OverviewPillar(
+                            state = state,
+                            onSelectPillar = onSelectPillar,
+                            onSelectWorkout = onSelectWorkout,
+                            onOpenJournal = actions.onOpenJournal,
+                            onAutoFillYesterdayJournal = actions.onAutoFillYesterdayJournal,
+                        )
+                    }
+
+                    HomePillar.SLEEP -> {
+                        SleepPillar(state, actions.onSelectSleepGoal, actions.onAdjustWakeMinutes)
+                    }
+
+                    HomePillar.RECOVERY -> {
+                        RecoveryPillar(state)
+                    }
+
+                    HomePillar.STRAIN -> {
+                        StrainPillar(state, onSelectWorkout)
+                    }
                 }
             }
         }

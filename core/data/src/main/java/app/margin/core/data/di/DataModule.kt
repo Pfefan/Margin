@@ -5,6 +5,7 @@ import app.margin.core.data.api.BearerTokenBroker
 import app.margin.core.data.api.BearerTokenSource
 import app.margin.core.data.api.GarminApiConfig
 import app.margin.core.data.api.GarminHttpClient
+import app.margin.core.data.db.CustomHabitDao
 import app.margin.core.data.db.DatabaseAccess
 import app.margin.core.data.db.DayDao
 import app.margin.core.data.db.DayStatsDao
@@ -29,6 +30,7 @@ import app.margin.core.data.security.SecretCipher
 import app.margin.core.data.security.TinkSecretCipher
 import app.margin.core.data.sync.HistoryBackfill
 import app.margin.core.data.sync.SyncCoordinator
+import app.margin.core.data.sync.SyncPostProcessor
 import app.margin.core.data.sync.SyncRunner
 import app.margin.core.data.sync.SyncScheduler
 import app.margin.core.data.sync.TransactionRunner
@@ -38,6 +40,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -81,6 +84,8 @@ object DataModule {
     @Provides internal fun provideDayStatsDao(db: MarginDatabase): DayStatsDao = db.dayStatsDao()
 
     @Provides internal fun provideJournalDao(db: MarginDatabase): JournalDao = db.journalDao()
+
+    @Provides internal fun provideCustomHabitDao(db: MarginDatabase): CustomHabitDao = db.customHabitDao()
 
     @Provides internal fun provideMetaDao(db: MarginDatabase): MetaDao = db.metaDao()
 
@@ -157,4 +162,7 @@ abstract class DataBindings {
     @Binds
     @Singleton
     internal abstract fun bindSecretCipher(impl: TinkSecretCipher): SecretCipher
+
+    @Multibinds
+    internal abstract fun bindSyncPostProcessors(): Set<SyncPostProcessor>
 }

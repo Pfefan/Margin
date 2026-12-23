@@ -1,5 +1,6 @@
 package app.margin.core.data.repo
 
+import app.margin.core.data.db.CustomHabitEntity
 import app.margin.core.data.db.DayEntity
 import app.margin.core.data.db.DaySummaryRow
 import app.margin.core.data.db.HabitEntryData
@@ -14,6 +15,7 @@ import app.margin.core.data.db.decodeZoneFloors
 import app.margin.core.data.db.encodeHabitEntries
 import app.margin.core.domain.model.ActivityWorkout
 import app.margin.core.domain.model.BodyBatteryDay
+import app.margin.core.domain.model.CustomHabitDefinition
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.HabitEntry
 import app.margin.core.domain.model.HeartRateDay
@@ -226,10 +228,21 @@ internal object EntityMapper {
                 encodeHabitEntries(
                     entry.entries
                         .map { (habit, value) ->
-                            habit.name to HabitEntryData(value.logged, value.quantity)
+                            habit.name to HabitEntryData(value.logged, value.quantity, value.timeMinutesOfDay)
                         }.toMap(),
                 ),
             morningRating = entry.morningRating,
+            customHabitsJson =
+                if (entry.customEntries.isEmpty()) {
+                    null
+                } else {
+                    encodeHabitEntries(
+                        entry.customEntries.mapValues { (_, value) ->
+                            HabitEntryData(value.logged, value.quantity, value.timeMinutesOfDay)
+                        },
+                    )
+                },
+            note = entry.note?.takeIf { it.isNotBlank() },
         )
 
     fun journalDayFromEntity(entity: JournalEntity?): JournalDay? {
@@ -239,8 +252,38 @@ internal object EntityMapper {
             data
                 .mapNotNull { (key, value) ->
                     val habit = runCatching { JournalHabit.valueOf(key) }.getOrNull() ?: return@mapNotNull null
-                    habit to HabitEntry(value.logged, value.quantity)
+                    habit to HabitEntry(value.logged, value.quantity, value.timeMinutesOfDay)
                 }.toMap()
-        return JournalDay(LocalDate(entity.dateEpochDay), entries, entity.morningRating)
+        val customEntries =
+            decodeHabitEntries(entity.customHabitsJson).mapValues { (_, value) ->
+                HabitEntry(value.logged, value.quantity, value.timeMinutesOfDay)
+            }
+        return JournalDay(
+            calendarDate = LocalDate(entity.dateEpochDay),
+            entries = entries,
+            morningRating = entity.morningRating,
+            customEntries = customEntries,
+            note = entity.note,
+        )
     }
+
+    fun customHabitToDomain(entity: CustomHabitEntity): CustomHabitDefinition =
+        CustomHabitDefinition(
+            id = entity.id,
+            name = entity.name,
+            supportsQuantity = entity.supportsQuantity,
+            supportsTime = entity.supportsTime,
+        )
+
+    fun customHabitFromDomain(
+        habit: CustomHabitDefinition,
+        sortOrder: Int = 0,
+    ): CustomHabitEntity =
+        CustomHabitEntity(
+            id = habit.id,
+            name = habit.name,
+            supportsQuantity = habit.supportsQuantity,
+            supportsTime = habit.supportsTime,
+            sortOrder = sortOrder,
+        )
 }

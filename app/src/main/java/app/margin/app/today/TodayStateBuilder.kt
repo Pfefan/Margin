@@ -216,7 +216,8 @@ internal object TodayStateBuilder {
             nightsAvailable = nightsAvailable,
             missing = missing,
             drivers = drivers(shown),
-            workouts = workoutsUi(day),
+            workouts = IntradaySeriesBuilder.buildWorkouts(day, zones),
+            intradayEnergy = IntradaySeriesBuilder.buildEnergy(day),
             nocturnalHr = nocturnalHr,
             bodyBatteryDrain = BodyBatteryDrainAnalyzer.analyze(day.bodyBattery),
             recentRecoveryPoints = recentRecoveryPoints(calendar, day.calendarDate.epochDay),
@@ -331,20 +332,6 @@ internal object TodayStateBuilder {
             steps = day.steps,
         )
     }
-
-    private fun workoutsUi(day: DayMetrics): List<WorkoutSummaryUi> =
-        day.workouts.map { workout ->
-            val seconds = workout.elapsedDurationSeconds ?: workout.durationSeconds ?: 0.0
-            WorkoutSummaryUi(
-                name = workout.name,
-                durationMinutes = (seconds / SECONDS_PER_MINUTE).roundToInt(),
-                trainingLoad = workout.activityTrainingLoad?.roundToInt(),
-                aerobicTe = workout.aerobicTrainingEffect,
-                anaerobicTe = workout.anaerobicTrainingEffect,
-                bodyBatteryDrain = workout.bodyBatteryDrain,
-                zoneSeconds = workout.secondsInZone,
-            )
-        }
 
     private fun drivers(shown: Selection): List<RecoveryDriver> {
         if (shown.recovery.state != ScoreState.SCORED) return emptyList()

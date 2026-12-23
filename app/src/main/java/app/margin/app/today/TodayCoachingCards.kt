@@ -12,13 +12,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.margin.app.R
+import app.margin.core.design.components.IntradayLineChart
 import app.margin.core.design.components.SectionCard
 import app.margin.core.design.theme.Palette
 import app.margin.core.design.theme.Shapes
@@ -241,26 +245,15 @@ private fun WorkoutDetailBody(workout: WorkoutSummaryUi) {
         modifier =
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.Double, vertical = Spacing.Base),
         verticalArrangement = Arrangement.spacedBy(Spacing.OneHalf),
     ) {
         Text(text = title, style = TypeRamp.SectionTitle, color = Palette.OnCanvasHigh)
-        PlanStatRow(
-            stringResource(R.string.workout_detail_duration),
-            stringResource(R.string.today_workout_minutes, workout.durationMinutes),
-            Palette.Strain,
-        )
-        workout.trainingLoad?.let {
-            PlanStatRow(stringResource(R.string.workout_detail_load), it.toString())
-        }
-        workout.aerobicTe?.let {
-            PlanStatRow(stringResource(R.string.workout_detail_aerobic), String.format(locale, "%.1f", it))
-        }
-        workout.anaerobicTe?.let {
-            PlanStatRow(stringResource(R.string.workout_detail_anaerobic), String.format(locale, "%.1f", it))
-        }
-        workout.bodyBatteryDrain?.let {
-            PlanStatRow(stringResource(R.string.workout_detail_bb_drain), "-$it")
+        WorkoutStatsSection(workout, locale)
+        if (workout.hrSamples.size >= 2) {
+            HorizontalDivider(color = Palette.Divider)
+            WorkoutHrCurveSection(workout)
         }
         HorizontalDivider(color = Palette.Divider)
         Text(
@@ -271,6 +264,65 @@ private fun WorkoutDetailBody(workout: WorkoutSummaryUi) {
         WorkoutZoneBreakdown(workout.zoneSeconds)
         Spacer(modifier = Modifier.height(Spacing.Triple))
     }
+}
+
+@Composable
+private fun WorkoutStatsSection(
+    workout: WorkoutSummaryUi,
+    locale: java.util.Locale,
+) {
+    PlanStatRow(
+        stringResource(R.string.workout_detail_duration),
+        stringResource(R.string.today_workout_minutes, workout.durationMinutes),
+        Palette.Strain,
+    )
+    workout.activityStrain21?.let {
+        PlanStatRow(
+            stringResource(R.string.workout_detail_strain),
+            String.format(locale, "%.1f", it),
+            Palette.Strain,
+        )
+    }
+    workout.avgHrBpm?.let {
+        PlanStatRow(stringResource(R.string.workout_detail_avg_hr), "$it bpm")
+    }
+    workout.maxHrBpm?.let {
+        PlanStatRow(stringResource(R.string.workout_detail_max_hr), "$it bpm")
+    }
+    workout.trainingLoad?.let {
+        PlanStatRow(stringResource(R.string.workout_detail_load), it.toString())
+    }
+    workout.aerobicTe?.let {
+        PlanStatRow(stringResource(R.string.workout_detail_aerobic), String.format(locale, "%.1f", it))
+    }
+    workout.anaerobicTe?.let {
+        PlanStatRow(stringResource(R.string.workout_detail_anaerobic), String.format(locale, "%.1f", it))
+    }
+    workout.bodyBatteryDrain?.let {
+        PlanStatRow(stringResource(R.string.workout_detail_bb_drain), "-$it")
+    }
+}
+
+@Composable
+private fun WorkoutHrCurveSection(workout: WorkoutSummaryUi) {
+    val formatter =
+        remember {
+            java.time.format.DateTimeFormatter
+                .ofPattern("HH:mm")
+                .withZone(java.time.ZoneId.systemDefault())
+        }
+    Text(
+        text = stringResource(R.string.workout_detail_hr_curve).uppercase(),
+        style = TypeRamp.MicroLabel,
+        color = Palette.OnCanvasMid,
+    )
+    IntradayLineChart(
+        points = workout.hrSamples,
+        lineColor = Palette.Strain,
+        referenceValue = workout.avgHrBpm?.toDouble(),
+        valueFormatter = { "${it.roundToInt()} bpm" },
+        timeFormatter = { millis -> formatter.format(java.time.Instant.ofEpochMilli(millis)) },
+    )
 }
 
 @Composable

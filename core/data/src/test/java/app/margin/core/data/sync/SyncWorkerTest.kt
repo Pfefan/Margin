@@ -83,6 +83,7 @@ internal class SyncWorkerTest {
                             syncMetadata,
                             connection,
                             clock,
+                            emptySet(),
                         )
                 },
             ).build() as SyncWorker

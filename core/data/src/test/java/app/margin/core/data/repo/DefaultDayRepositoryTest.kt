@@ -1,5 +1,7 @@
 package app.margin.core.data.repo
 
+import app.margin.core.data.db.CustomHabitDao
+import app.margin.core.data.db.CustomHabitEntity
 import app.margin.core.data.db.DayDao
 import app.margin.core.data.db.DayEntity
 import app.margin.core.data.db.DaySummaryRow
@@ -41,7 +43,7 @@ class DefaultDayRepositoryTest {
                     restingHeartRate = 55,
                 )
             val dao = RecordingDayDao(mutableMapOf(dayEpoch to entity), mapOf(dayEpoch to zones))
-            val repo = DefaultDayRepository(dao, EmptyJournalDao)
+            val repo = DefaultDayRepository(dao, EmptyJournalDao, EmptyCustomHabitDao)
 
             // First call: backfills the uncached row once.
             val first = repo.daysSummaryBetween(dayEpoch, dayEpoch)
@@ -195,5 +197,15 @@ class DefaultDayRepositoryTest {
             from: Long,
             to: Long,
         ): Flow<List<JournalEntity>> = MutableStateFlow(emptyList())
+    }
+
+    private object EmptyCustomHabitDao : CustomHabitDao {
+        override fun observeAll(): Flow<List<CustomHabitEntity>> = MutableStateFlow(emptyList())
+
+        override suspend fun all(): List<CustomHabitEntity> = emptyList()
+
+        override suspend fun upsert(habit: CustomHabitEntity) = Unit
+
+        override suspend fun deleteById(id: String) = Unit
     }
 }

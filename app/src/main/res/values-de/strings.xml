@@ -250,4 +250,67 @@
     <string name="settings_language_system">System</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_de">Deutsch</string>
+
+    <!-- Intraday energy & workout HR curve -->
+    <string name="intraday_card_title">Tagesverlauf Energie &amp; Puls</string>
+    <string name="intraday_tab_body_battery">Body Battery</string>
+    <string name="intraday_tab_heart_rate">Herzfrequenz</string>
+    <string name="intraday_bb_peak">Hoch</string>
+    <string name="intraday_bb_low">Tief</string>
+    <string name="intraday_bb_net">Verbrauch</string>
+    <string name="intraday_hr_avg">Schnitt</string>
+    <string name="intraday_hr_max">Max</string>
+    <string name="intraday_hr_resting">Ruhepuls</string>
+    <string name="workout_detail_strain">Aktivitäts-Belastung</string>
+    <string name="workout_detail_avg_hr">Ø Puls</string>
+    <string name="workout_detail_max_hr">Max. Puls</string>
+    <string name="workout_detail_hr_curve">Herzfrequenz-Verlauf</string>
+
+    <!-- Journal upgrade & Overview quick journal -->
+    <string name="journal_autofill_yesterday">Von gestern übernehmen</string>
+    <string name="journal_autofill_done">Gewohnheiten von gestern übernommen</string>
+    <string name="journal_last_time_label">Zuletzt um</string>
+    <string name="journal_time_label">Uhrzeit</string>
+    <string name="journal_time_earlier">30 Minuten früher</string>
+    <string name="journal_time_later">30 Minuten später</string>
+    <string name="journal_custom_section">Eigene Gewohnheiten</string>
+    <string name="journal_custom_empty">Füge eigene Gewohnheiten hinzu (z. B. Magnesium, Meditation, Sauna), um ihren Einfluss auf deine Erholung zu sehen.</string>
+    <string name="journal_custom_add">+ Gewohnheit hinzufügen</string>
+    <string name="journal_custom_delete">%1$s entfernen</string>
+    <string name="journal_custom_dialog_title">Neue Gewohnheit</string>
+    <string name="journal_custom_name_placeholder">Name der Gewohnheit</string>
+    <string name="journal_custom_track_qty">Anzahl erfassen</string>
+    <string name="journal_custom_track_time">Uhrzeit erfassen</string>
+    <string name="journal_custom_dialog_add">Hinzufügen</string>
+    <string name="journal_note_section">Tagesnotiz</string>
+    <string name="journal_note_placeholder">Gab es gestern Besonderheiten oder wie fühlst du dich heute?</string>
+    <string name="today_quick_journal_title">Tagebuch</string>
+    <string name="today_quick_journal_clean">Keine Gewohnheiten markiert</string>
+    <string name="today_quick_journal_note_saved">Notiz gespeichert</string>
+    <string name="today_quick_journal_prompt">Erfasse gestrige Gewohnheiten und dein Morgengefühl.</string>
+    <string name="today_quick_journal_autofill">Wie gestern</string>
+    <string name="today_quick_journal_open">Tagebuch öffnen</string>
+
+    <!-- Home screen Glance widget & notifications -->
+    <string name="widget_description">Schlaf-, Erholungs- und Belastungsringe von Margin</string>
+    <string name="widget_refresh">SYNC</string>
+    <string name="widget_day_today">Heute</string>
+    <string name="widget_day_yesterday">Gestern</string>
+    <string name="notification_channel_morning_name">Morgen-Erholung</string>
+    <string name="notification_channel_morning_desc">Tägliche Erholungs-Zusammenfassung nach dem Morgensync</string>
+    <string name="notification_channel_bedtime_name">Schlafenszeit-Erinnerung</string>
+    <string name="notification_channel_bedtime_desc">Abend-Erinnerung basierend auf dem Schlafplaner</string>
+    <string name="notification_morning_title">Erholung %1$d%% · %2$s</string>
+    <string name="notification_morning_sleep_part">Schlaf %1$s Std. (%2$d%%)</string>
+    <string name="notification_morning_fallback_body">Öffne Margin für deine heutige Erholung und Zielbelastung.</string>
+    <string name="notification_zone_green">Grün</string>
+    <string name="notification_zone_yellow">Gelb</string>
+    <string name="notification_zone_red">Rot</string>
+    <string name="notification_bedtime_title">Zeit zum Runterkommen</string>
+    <string name="notification_bedtime_body">Empfohlene Schlafenszeit: %1$s (in %2$d Min.).</string>
+    <string name="settings_notifications_section">Benachrichtigungen</string>
+    <string name="settings_notifications_morning_title">Morgen-Erholung</string>
+    <string name="settings_notifications_morning_desc">Benachrichtigen, sobald die heutige Erholung synchronisiert ist</string>
+    <string name="settings_notifications_bedtime_title">Schlafenszeit-Erinnerung</string>
+    <string name="settings_notifications_bedtime_desc">30 Min. vor der empfohlenen Schlafenszeit erinnern</string>
 </resources>

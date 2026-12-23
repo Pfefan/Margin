@@ -18,12 +18,16 @@ object StrainScorer {
         if (!allowPartial && PartialDayDetector.isPartial(day)) return Score.PartialDay
 
         val load = trimpLoad(day, zones) ?: return Score.NoData
-        if (load <= 0.0) return Score(ScoreState.SCORED, 0)
+        return Score(ScoreState.SCORED, roundScore(strainPercentFromTrimp(load)))
+    }
+
+    fun strainPercentFromTrimp(load: Double): Double {
+        if (load <= 0.0) return 0.0
         val scaled =
             ScoreConfig.STRAIN_LOG_SCORE_CEILING *
                 ln(1.0 + load / ScoreConfig.STRAIN_LOG_SCALE) /
                 ln(1.0 + ScoreConfig.STRAIN_LOG_REFERENCE_LOAD / ScoreConfig.STRAIN_LOG_SCALE)
-        return Score(ScoreState.SCORED, roundScore(scaled.coerceIn(0.0, ScoreConfig.STRAIN_LOG_SCORE_CEILING)))
+        return scaled.coerceIn(0.0, ScoreConfig.STRAIN_LOG_SCORE_CEILING)
     }
 
     fun trimpLoad(

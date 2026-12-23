@@ -103,6 +103,11 @@ data class ChartPoint(
     val value: Double,
 )
 
+data class IntradayPoint(
+    val epochMillis: Long,
+    val value: Double,
+)
+
 @Composable
 fun BaselineBandLineChart(
     points: List<ChartPoint>,

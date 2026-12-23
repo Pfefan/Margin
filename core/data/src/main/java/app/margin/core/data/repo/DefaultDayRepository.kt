@@ -1,11 +1,13 @@
 package app.margin.core.data.repo
 
+import app.margin.core.data.db.CustomHabitDao
 import app.margin.core.data.db.DayDao
 import app.margin.core.data.db.DayEntity
 import app.margin.core.data.db.DaySummaryRow
 import app.margin.core.data.db.JournalDao
 import app.margin.core.data.db.ZoneFloorsEntity
 import app.margin.core.data.db.decodeSamples
+import app.margin.core.domain.model.CustomHabitDefinition
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.JournalDay
 import app.margin.core.domain.scoring.StrainScorer
@@ -20,6 +22,7 @@ internal class DefaultDayRepository
     constructor(
         private val dayDao: DayDao,
         private val journalDao: JournalDao,
+        private val customHabitDao: CustomHabitDao,
     ) : DayRepository {
         override fun observeDay(dateEpochDay: Long): Flow<DayMetrics?> =
             dayDao.observeDay(dateEpochDay).map { entity ->
@@ -144,6 +147,24 @@ internal class DefaultDayRepository
 
         override suspend fun upsertJournal(entry: JournalDay) {
             journalDao.upsert(EntityMapper.journalEntityFromDomain(entry))
+        }
+
+        override fun observeCustomHabits(): Flow<List<CustomHabitDefinition>> =
+            customHabitDao.observeAll().map { entities ->
+                entities.map { EntityMapper.customHabitToDomain(it) }
+            }
+
+        override suspend fun customHabits(): List<CustomHabitDefinition> = customHabitDao.all().map { EntityMapper.customHabitToDomain(it) }
+
+        override suspend fun upsertCustomHabit(habit: CustomHabitDefinition) {
+            val existing = customHabitDao.all()
+            val existingIndex = existing.indexOfFirst { it.id == habit.id }
+            val sortOrder = if (existingIndex >= 0) existing[existingIndex].sortOrder else existing.size
+            customHabitDao.upsert(EntityMapper.customHabitFromDomain(habit, sortOrder))
+        }
+
+        override suspend fun deleteCustomHabit(id: String) {
+            customHabitDao.deleteById(id)
         }
 
         private suspend fun loadDay(entity: DayEntity): DayMetrics {

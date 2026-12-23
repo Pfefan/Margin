@@ -1,7 +1,11 @@
 package app.margin.app.settings
 
+import android.Manifest
 import android.app.LocaleManager
+import android.content.pm.PackageManager
 import android.os.LocaleList
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.margin.app.R
@@ -95,6 +102,7 @@ private fun SettingsScreenContent(
             ConnectionSection(state)
             SyncSection(state, events)
             SyncReportSection(state)
+            NotificationsSection(state, events)
             LanguageSection()
             Spacer(modifier = Modifier.height(Spacing.Triple))
         }
@@ -416,5 +424,79 @@ private fun LanguageSection() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NotificationsSection(
+    state: SettingsUiState,
+    events: SettingsEvents,
+) {
+    val context = LocalContext.current
+    var pendingEnable by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) pendingEnable?.invoke()
+            pendingEnable = null
+        }
+
+    fun requestAndRun(onAllowed: () -> Unit) {
+        val granted =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            onAllowed()
+        } else {
+            pendingEnable = onAllowed
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    SectionCard(title = stringResource(R.string.settings_notifications_section)) {
+        NotificationToggleRow(
+            title = stringResource(R.string.settings_notifications_morning_title),
+            subtitle = stringResource(R.string.settings_notifications_morning_desc),
+            checked = state.morningRecoveryNotificationsEnabled,
+            onCheckedChange = { enabled ->
+                if (enabled) {
+                    requestAndRun { events.onToggleMorningRecoveryNotifications(true) }
+                } else {
+                    events.onToggleMorningRecoveryNotifications(false)
+                }
+            },
+        )
+        HorizontalDivider(color = Palette.Divider)
+        NotificationToggleRow(
+            title = stringResource(R.string.settings_notifications_bedtime_title),
+            subtitle = stringResource(R.string.settings_notifications_bedtime_desc),
+            checked = state.bedtimeReminderNotificationsEnabled,
+            onCheckedChange = { enabled ->
+                if (enabled) {
+                    requestAndRun { events.onToggleBedtimeReminderNotifications(true) }
+                } else {
+                    events.onToggleBedtimeReminderNotifications(false)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun NotificationToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Base),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Hair)) {
+            Text(text = title, style = TypeRamp.Body, color = Palette.OnCanvasHigh)
+            Text(text = subtitle, style = TypeRamp.BodySmall, color = Palette.OnCanvasMid)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

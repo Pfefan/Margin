@@ -3,6 +3,8 @@ package app.margin.app.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.margin.app.di.IoDispatcher
+import app.margin.app.notifications.NoOpNotificationControls
+import app.margin.app.notifications.NotificationControls
 import app.margin.core.data.repo.ConnectionStateRepository
 import app.margin.core.data.repo.ConnectionTester
 import app.margin.core.data.repo.DatabaseStateRepository
@@ -36,9 +38,16 @@ class SettingsViewModel
         private val syncScheduler: SyncScheduler,
         private val clock: Clock,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val notificationControls: NotificationControls = NoOpNotificationControls,
     ) : ViewModel(),
         SettingsEvents {
-        private val _state = MutableStateFlow(SettingsUiState())
+        private val _state =
+            MutableStateFlow(
+                SettingsUiState(
+                    morningRecoveryNotificationsEnabled = notificationControls.isMorningRecoveryEnabled(),
+                    bedtimeReminderNotificationsEnabled = notificationControls.isBedtimeReminderEnabled(),
+                ),
+            )
         val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
         private val confirmHandler =
@@ -188,6 +197,20 @@ class SettingsViewModel
         override fun onSchedulePeriodicSync() {
             syncScheduler.schedulePeriodicSync()
             _state.update { it.copy(periodicSync = PeriodicSyncState.ON) }
+        }
+
+        override fun onToggleMorningRecoveryNotifications(enabled: Boolean) {
+            _state.update { it.copy(morningRecoveryNotificationsEnabled = enabled) }
+            viewModelScope.launch(ioDispatcher) {
+                notificationControls.setMorningRecoveryEnabled(enabled)
+            }
+        }
+
+        override fun onToggleBedtimeReminderNotifications(enabled: Boolean) {
+            _state.update { it.copy(bedtimeReminderNotificationsEnabled = enabled) }
+            viewModelScope.launch(ioDispatcher) {
+                notificationControls.setBedtimeReminderEnabled(enabled)
+            }
         }
 
         companion object {
