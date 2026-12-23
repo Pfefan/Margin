@@ -16,8 +16,8 @@ internal enum class SyncMode {
 internal class SyncRunnerRouter
     @Inject
     constructor(
-        @Named("standard") private val standard: SyncRunner,
-        @Named("history") private val history: SyncRunner,
+        @param:Named("standard") private val standard: SyncRunner,
+        @param:Named("history") private val history: SyncRunner,
         private val dayStatsDao: DayStatsDao,
     ) : SyncRunner {
         override suspend fun run(

@@ -145,7 +145,7 @@ class TodayViewModel
         private val keyRepository: KeyRepository,
         private val syncScheduler: SyncScheduler,
         private val clock: Clock,
-        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         private val sleepPlannerStore: SleepPlannerStore = InMemorySleepPlannerStore(),
     ) : ViewModel() {
         private val _state = MutableStateFlow(TodayUiState())

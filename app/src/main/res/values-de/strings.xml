@@ -60,12 +60,9 @@
     <string name="settings_sync_last_result_parse">Parse-Fehler</string>
     <string name="settings_sync_last_result_http_error">HTTP-Fehler</string>
     <string name="settings_sync_last_result_db_unreadable">Datenbank nicht lesbar</string>
-    <string name="settings_sync_last_result_failure">Fehlgeschlagen</string>
     <string name="settings_sync_last_result_none">Keines</string>
-    <string name="settings_sync_report_section">Letzte Synchronisierung im Detail</string>
     <string name="settings_sync_report_failed_only">Fehlgeschlagene Endpunkte</string>
-    <string name="settings_sync_report_empty">Noch keine Synchronisierung</string>
-    <string name="settings_sync_outcome_success">ok</string>
+    <string name="settings_sync_outcome_success">OK</string>
     <string name="settings_sync_outcome_no_content">keine Daten</string>
     <string name="settings_sync_outcome_no_body_battery_wake">kein Body Battery beim Aufwachen</string>
     <string name="settings_sync_endpoint_sleep">Schlaf</string>
@@ -82,7 +79,6 @@
     <string name="settings_sync_range_none">Noch keine Daten</string>
     <string name="settings_sync_periodic_label">Regelmäßige Synchronisierung</string>
     <string name="settings_sync_periodic_on">An (alle 12 Stunden)</string>
-    <string name="settings_sync_periodic_off">Aus</string>
     <string name="settings_sync_now">Jetzt synchronisieren</string>
     <string name="settings_sync_now_running">Synchronisiere&#8230;</string>
     <string name="settings_sync_history">Gesamte Historie laden</string>
@@ -100,7 +96,6 @@
     <string name="today_recovery">Erholung</string>
     <string name="today_strain">Belastung</string>
     <string name="today_sleep">Schlaf</string>
-    <string name="today_sleep_value">%1$s Stunden</string>
     <string name="today_summary">Zusammenfassung</string>
     <string name="today_alerts">Hinweise</string>
     <string name="today_empty">Noch keine Daten für heute. Synchronisiere, um deine Erholung zu laden.</string>
@@ -115,7 +110,6 @@
     <string name="today_missing_hrv">HRV</string>
     <string name="today_missing_resting_hr">Ruhepuls</string>
     <string name="today_value_missing">--</string>
-    <string name="today_sleep_dial">%1$.1f Std.</string>
     <string name="today_title">Heute</string>
     <string name="today_drivers_title">Was die Erholung bestimmt</string>
     <string name="today_driver_hrv">Nächtliche HRV</string>
@@ -137,7 +131,6 @@
     <string name="nav_settings">Optionen</string>
     <string name="today_no_key">Verbinde deinen Garmin Personal API-Schlüssel, um deine Erholung zu erfassen.</string>
     <string name="today_setup_key">API-Schlüssel einrichten</string>
-    <string name="today_jump_to_today">Zurück zu heute</string>
     <string name="journal_saved">Tagebucheintrag gespeichert</string>
     <string name="journal_qty_decrease">Menge verringern</string>
     <string name="journal_qty_increase">Menge erhöhen</string>
@@ -194,7 +187,6 @@
     <string name="trends_min">Min</string>
     <string name="trends_max">Max</string>
     <string name="trends_empty">Noch nicht genug Daten in diesem Zeitraum.</string>
-    <string name="calendar_title">Tag wählen</string>
     <string name="guidance_title">Plan für heute</string>
     <string name="guidance_illness">Mehrere Belastungsmarker weichen ab – heute Ruhe und Flüssigkeit priorisieren.</string>
     <string name="guidance_strain_push">Grüne Erholung – peile heute %1$.1f–%2$.1f Belastung an.</string>

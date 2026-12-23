@@ -62,7 +62,7 @@ class JournalViewModel
     @Inject
     constructor(
         private val dayRepository: DayRepository,
-        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel(),
         JournalEvents {
         private val _state = MutableStateFlow(JournalUiState())

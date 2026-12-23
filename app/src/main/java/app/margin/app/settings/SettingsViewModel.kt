@@ -35,7 +35,7 @@ class SettingsViewModel
         private val databaseStateRepository: DatabaseStateRepository,
         private val syncScheduler: SyncScheduler,
         private val clock: Clock,
-        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel(),
         SettingsEvents {
         private val _state = MutableStateFlow(SettingsUiState())

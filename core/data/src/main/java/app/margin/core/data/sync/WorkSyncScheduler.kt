@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.map
 internal class WorkSyncScheduler
     @Inject
     constructor(
-        @ApplicationContext private val context: Context,
+        @param:ApplicationContext private val context: Context,
     ) : SyncScheduler {
         private val workManager: WorkManager get() = WorkManager.getInstance(context)
 

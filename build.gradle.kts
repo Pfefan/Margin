@@ -12,19 +12,22 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
-val ktlintConfiguration by configurations.creating {
-    attributes {
-        attribute(org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(org.gradle.api.attributes.Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-    }
-}
-
-dependencies {
-    ktlintConfiguration(libs.ktlint.cli)
-}
+val ktlintCli = libs.ktlint.cli
 
 subprojects {
     apply(plugin = "io.gitlab.arturbosch.detekt")
+
+    val subprojectKtlint =
+        configurations.create("subprojectKtlint") {
+            attributes {
+                attribute(org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+                attribute(org.gradle.api.attributes.Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+            }
+        }
+
+    dependencies {
+        subprojectKtlint(ktlintCli)
+    }
 
     detekt {
         buildUponDefaultConfig = true
@@ -45,7 +48,7 @@ subprojects {
     tasks.register("ktlintCheckSource", JavaExec::class) {
         group = "verification"
         description = "Checks Kotlin sources with ktlint."
-        classpath = ktlintConfiguration
+        classpath = subprojectKtlint
         mainClass.set("com.pinterest.ktlint.Main")
         args("src/**/*.kt")
         workingDir = projectDir
@@ -55,7 +58,7 @@ subprojects {
     tasks.register("ktlintFormatSource", JavaExec::class) {
         group = "formatting"
         description = "Formats Kotlin sources with ktlint."
-        classpath = ktlintConfiguration
+        classpath = subprojectKtlint
         mainClass.set("com.pinterest.ktlint.Main")
         args("-F", "src/**/*.kt")
         workingDir = projectDir
@@ -63,30 +66,33 @@ subprojects {
     }
 }
 
-val ktlint by tasks.registering {
-    group = "verification"
-    description = "Aggregates per-project ktlint checks."
-    val sourceProjects = subprojects.filter { it.layout.projectDirectory.dir("src").asFile.exists() }
-    dependsOn(sourceProjects.map { "${it.path}:ktlintCheckSource" })
-}
+val ktlint =
+    tasks.register("ktlint") {
+        group = "verification"
+        description = "Aggregates per-project ktlint checks."
+        val sourceProjects = subprojects.filter { it.layout.projectDirectory.dir("src").asFile.exists() }
+        dependsOn(sourceProjects.map { "${it.path}:ktlintCheckSource" })
+    }
 
-val ktlintFormat by tasks.registering {
-    group = "formatting"
-    description = "Aggregates per-project ktlint formatting."
-    val sourceProjects = subprojects.filter { it.layout.projectDirectory.dir("src").asFile.exists() }
-    dependsOn(sourceProjects.map { "${it.path}:ktlintFormatSource" })
-}
+val ktlintFormat =
+    tasks.register("ktlintFormat") {
+        group = "formatting"
+        description = "Aggregates per-project ktlint formatting."
+        val sourceProjects = subprojects.filter { it.layout.projectDirectory.dir("src").asFile.exists() }
+        dependsOn(sourceProjects.map { "${it.path}:ktlintFormatSource" })
+    }
 
-val ci by tasks.registering {
-    group = "verification"
-    description = "Runs everything CI runs: build, tests, ktlint, detekt and lint."
-    val sourceProjects = subprojects.filter { it.layout.projectDirectory.dir("src").asFile.exists() }
-    val testedProjects = subprojects.filter { it.tasks.names.contains("test") }
-    dependsOn(
-        ":app:assembleDebug",
-        ":app:lintDebug",
-        ktlint,
-        sourceProjects.map { "${it.path}:detekt" },
-        testedProjects.map { "${it.path}:test" },
-    )
-}
+val ci =
+    tasks.register("ci") {
+        group = "verification"
+        description = "Runs everything CI runs: build, tests, ktlint, detekt and lint."
+        val sourceProjects = subprojects.filter { it.layout.projectDirectory.dir("src").asFile.exists() }
+        val testedProjects = subprojects.filter { it.tasks.names.contains("test") }
+        dependsOn(
+            ":app:assembleDebug",
+            ":app:lintDebug",
+            ktlint,
+            sourceProjects.map { "${it.path}:detekt" },
+            testedProjects.map { "${it.path}:test" },
+        )
+    }

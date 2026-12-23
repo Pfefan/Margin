@@ -17,7 +17,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 internal class DatabaseAccess
     @Inject
     constructor(
-        @ApplicationContext private val context: Context,
+        @param:ApplicationContext private val context: Context,
         private val secretStore: SecretStore,
         private val logger: DiagnosticLogger,
     ) {

@@ -65,7 +65,7 @@ class TrendsViewModel
     constructor(
         private val dayRepository: DayRepository,
         private val clock: Clock,
-        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val selectedMetric = MutableStateFlow(TrendMetric.RECOVERY)
         private val selectedRange = MutableStateFlow(TrendRange.MONTH)

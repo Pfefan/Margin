@@ -20,7 +20,7 @@ private val Context.secureStore: DataStore<Preferences> by preferencesDataStore(
 internal class SecretStore
     @Inject
     constructor(
-        @ApplicationContext private val context: Context,
+        @param:ApplicationContext private val context: Context,
         private val cipher: SecretCipher,
         private val logger: DiagnosticLogger,
     ) {
