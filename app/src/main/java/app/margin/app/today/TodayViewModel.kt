@@ -2,6 +2,8 @@ package app.margin.app.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.margin.app.coach.InMemoryLocalAiModelStore
+import app.margin.app.coach.LocalAiModelStore
 import app.margin.app.di.IoDispatcher
 import app.margin.app.notifications.NoOpNotificationControls
 import app.margin.app.notifications.NotificationControls
@@ -155,6 +157,7 @@ data class TodayUiState(
     val isLoading: Boolean = true,
     val hasApiKey: Boolean = true,
     val isSyncing: Boolean = false,
+    val localAiAvailable: Boolean = false,
 )
 
 internal data class TodayActions(
@@ -182,6 +185,7 @@ class TodayViewModel
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         private val sleepPlannerStore: SleepPlannerStore = InMemorySleepPlannerStore(),
         private val notificationControls: NotificationControls = NoOpNotificationControls,
+        private val localAiModelStore: LocalAiModelStore = InMemoryLocalAiModelStore(),
     ) : ViewModel() {
         private val _state = MutableStateFlow(TodayUiState())
         val state: StateFlow<TodayUiState> = _state.asStateFlow()
@@ -232,14 +236,19 @@ class TodayViewModel
                         }
                     }
 
-                combine(
-                    historyFlow,
-                    selectedOffset,
-                    syncScheduler.manualSyncState(),
-                    sleepGoal,
-                    targetWakeMinutes,
-                ) { snapshot, offset, syncState, goal, wakeMins ->
-                    buildState(snapshot, offset, syncState == SyncState.RUNNING, goal, wakeMins)
+                val baseStateFlow =
+                    combine(
+                        historyFlow,
+                        selectedOffset,
+                        syncScheduler.manualSyncState(),
+                        sleepGoal,
+                        targetWakeMinutes,
+                    ) { snapshot, offset, syncState, goal, wakeMins ->
+                        buildState(snapshot, offset, syncState == SyncState.RUNNING, goal, wakeMins)
+                    }
+
+                combine(baseStateFlow, localAiModelStore.settings) { uiState, aiSettings ->
+                    uiState.copy(localAiAvailable = aiSettings.isReadyForUse)
                 }.collect { newState -> _state.value = newState }
             }
         }

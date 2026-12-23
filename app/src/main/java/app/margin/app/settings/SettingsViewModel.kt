@@ -1,7 +1,12 @@
 package app.margin.app.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.margin.app.coach.InMemoryLocalAiModelStore
+import app.margin.app.coach.LocalAiEngine
+import app.margin.app.coach.LocalAiModelStore
+import app.margin.app.coach.NoOpLocalAiEngine
 import app.margin.app.di.IoDispatcher
 import app.margin.app.notifications.NoOpNotificationControls
 import app.margin.app.notifications.NotificationControls
@@ -39,6 +44,8 @@ class SettingsViewModel
         private val clock: Clock,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         private val notificationControls: NotificationControls = NoOpNotificationControls,
+        private val localAiModelStore: LocalAiModelStore = InMemoryLocalAiModelStore(),
+        private val localAiEngine: LocalAiEngine = NoOpLocalAiEngine,
     ) : ViewModel(),
         SettingsEvents {
         private val _state =
@@ -75,9 +82,19 @@ class SettingsViewModel
         init {
             loadKeyState()
             observeSyncStatus()
-            observeSyncRunning()
-            observePeriodicSync()
+            observeSyncSignals()
             observeConnectionOutcome()
+            viewModelScope.launch {
+                localAiModelStore.settings.collect { ai ->
+                    _state.update {
+                        it.copy(
+                            localAiEnabled = ai.enabled,
+                            localAiModelName = ai.modelName,
+                            localAiModelSizeBytes = ai.modelSizeBytes,
+                        )
+                    }
+                }
+            }
         }
 
         private fun loadKeyState() {
@@ -113,15 +130,12 @@ class SettingsViewModel
             }
         }
 
-        private fun observeSyncRunning() {
+        private fun observeSyncSignals() {
             viewModelScope.launch {
                 syncScheduler.manualSyncState().collect { sync ->
                     _state.update { it.copy(syncNowRunning = sync == SyncState.RUNNING) }
                 }
             }
-        }
-
-        private fun observePeriodicSync() {
             viewModelScope.launch {
                 syncScheduler.periodicSyncEnabled().collect { enabled ->
                     _state.update {
@@ -210,6 +224,36 @@ class SettingsViewModel
             _state.update { it.copy(bedtimeReminderNotificationsEnabled = enabled) }
             viewModelScope.launch(ioDispatcher) {
                 notificationControls.setBedtimeReminderEnabled(enabled)
+            }
+        }
+
+        override fun onToggleLocalAi(enabled: Boolean) {
+            localAiModelStore.setEnabled(enabled)
+            if (!enabled) {
+                viewModelScope.launch(ioDispatcher) {
+                    runCatching { localAiEngine.unload() }
+                }
+            }
+        }
+
+        override fun onImportLocalAiModel(uri: Uri) {
+            if (_state.value.localAiImporting) return
+            _state.update { it.copy(localAiImporting = true, localAiError = null) }
+            viewModelScope.launch(ioDispatcher) {
+                val result = localAiModelStore.importModel(uri)
+                _state.update {
+                    it.copy(
+                        localAiImporting = false,
+                        localAiError = result.exceptionOrNull()?.message,
+                    )
+                }
+            }
+        }
+
+        override fun onDeleteLocalAiModel() {
+            viewModelScope.launch(ioDispatcher) {
+                localAiModelStore.deleteModel()
+                _state.update { it.copy(localAiError = null) }
             }
         }
 

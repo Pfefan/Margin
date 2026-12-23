@@ -313,4 +313,32 @@
     <string name="settings_notifications_morning_desc">Benachrichtigen, sobald die heutige Erholung synchronisiert ist</string>
     <string name="settings_notifications_bedtime_title">Schlafenszeit-Erinnerung</string>
     <string name="settings_notifications_bedtime_desc">30 Min. vor der empfohlenen Schlafenszeit erinnern</string>
+
+    <!-- Local on-device AI coach -->
+    <string name="settings_local_ai_section">Lokale KI (Beta)</string>
+    <string name="settings_local_ai_enable_title">Lokaler Coach</string>
+    <string name="settings_local_ai_enable_desc">Läuft 100 % offline über LiteRT-LM ohne Cloud oder Play-Dienste</string>
+    <string name="settings_local_ai_model_label">Modell</string>
+    <string name="settings_local_ai_size_label">Größe</string>
+    <string name="settings_local_ai_recommended">Importiere ein quantisiertes .litertlm-Modell (z. B. Gemma 3 1B, Gemma 4 E2B/E4B oder Qwen3 4B Instruct 2507).</string>
+    <string name="settings_local_ai_import_action">.litertlm-Modell importieren</string>
+    <string name="settings_local_ai_importing">Modell wird importiert&#8230;</string>
+    <string name="settings_local_ai_remove_action">Modell entfernen</string>
+    <string name="coach_card_title">Lokaler Coach</string>
+    <string name="coach_card_subtitle">Frag offline nach Erholung, Schlaf oder Belastung</string>
+    <string name="coach_card_action">Fragen</string>
+    <string name="coach_status_ready">Lokal · Bereit</string>
+    <string name="coach_status_loading">Modell wird lokal geladen&#8230;</string>
+    <string name="coach_status_backend">Lokal · %1$s</string>
+    <string name="coach_status_error">Modellfehler</string>
+    <string name="coach_clear">Leeren</string>
+    <string name="coach_presets_hint">Tippe eine Frage an oder frag beliebig zu deinen heutigen Werten:</string>
+    <string name="coach_preset_why_recovery">Warum liegt meine Erholung heute auf diesem Wert?</string>
+    <string name="coach_preset_train_today">Wie intensiv sollte ich heute trainieren?</string>
+    <string name="coach_preset_sleep_tonight">Worauf sollte ich heute Nacht beim Schlaf achten?</string>
+    <string name="coach_preset_weekly">Fasse meinen aktuellen Trend zusammen</string>
+    <string name="coach_thinking">Denkt nach&#8230;</string>
+    <string name="coach_input_placeholder">Frag deinen lokalen Coach&#8230;</string>
+    <string name="coach_send">Senden</string>
+    <string name="coach_stop">Stopp</string>
 </resources>

@@ -3,6 +3,7 @@ package app.margin.app
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import app.margin.app.coach.LocalAiEngine
 import app.margin.app.notifications.MarginNotificationChannels
 import app.margin.app.notifications.NotificationControls
 import app.margin.app.widget.WidgetUpdater
@@ -30,6 +31,8 @@ class MarginApplication :
 
     @Inject lateinit var widgetUpdater: Lazy<WidgetUpdater>
 
+    @Inject lateinit var localAiEngine: Lazy<LocalAiEngine>
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -44,6 +47,14 @@ class MarginApplication :
             runCatching { if (keyRepository.hasApiKey()) syncScheduler.schedulePeriodicSync() }
             runCatching { notificationControls.get().refreshBedtimeSchedule() }
             runCatching { widgetUpdater.get().refreshFromRepository() }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_BACKGROUND) {
+            appScope.launch { runCatching { localAiEngine.get().unload() } }
         }
     }
 }

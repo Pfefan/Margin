@@ -45,6 +45,11 @@ data class SettingsUiState(
     val confirmAction: ConfirmAction = ConfirmAction.NONE,
     val morningRecoveryNotificationsEnabled: Boolean = true,
     val bedtimeReminderNotificationsEnabled: Boolean = true,
+    val localAiEnabled: Boolean = false,
+    val localAiModelName: String? = null,
+    val localAiModelSizeBytes: Long = 0L,
+    val localAiImporting: Boolean = false,
+    val localAiError: String? = null,
 )
 
 enum class ConfirmAction {

@@ -103,6 +103,7 @@ private fun SettingsScreenContent(
             SyncSection(state, events)
             SyncReportSection(state)
             NotificationsSection(state, events)
+            LocalAiSettingsSection(state, events)
             LanguageSection()
             Spacer(modifier = Modifier.height(Spacing.Triple))
         }

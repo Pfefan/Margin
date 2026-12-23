@@ -26,6 +26,7 @@ lifecycle = "2.10.0"
 navigationCompose = "2.9.8"
 coreKtx = "1.18.0"
 glance = "1.2.0"
+litertlm = "0.16.1"
 javaxInject = "1"
 
 [libraries]
@@ -48,6 +49,7 @@ compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "glance" }
+litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 

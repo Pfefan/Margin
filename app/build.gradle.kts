@@ -62,6 +62,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+    implementation(libs.litertlm.android)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

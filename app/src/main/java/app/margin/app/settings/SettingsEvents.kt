@@ -26,4 +26,10 @@ interface SettingsEvents {
     fun onToggleMorningRecoveryNotifications(enabled: Boolean) = Unit
 
     fun onToggleBedtimeReminderNotifications(enabled: Boolean) = Unit
+
+    fun onToggleLocalAi(enabled: Boolean) = Unit
+
+    fun onImportLocalAiModel(uri: android.net.Uri) = Unit
+
+    fun onDeleteLocalAiModel() = Unit
 }

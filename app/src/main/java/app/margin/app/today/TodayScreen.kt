@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.margin.app.R
+import app.margin.app.coach.CoachSheet
 import app.margin.core.design.components.EdgeToEdgeScaffold
 import app.margin.core.design.components.PrimaryButton
 import app.margin.core.design.components.SecondaryButton
@@ -110,7 +111,14 @@ internal fun TodayScreenContent(
     includeBottomInset: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
+    val tick: (() -> Unit) -> () -> Unit = { action ->
+        {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            action()
+        }
+    }
     var showCalendar by remember { mutableStateOf(false) }
+    var showCoach by remember { mutableStateOf(false) }
     var selectedWorkout by remember { mutableStateOf<WorkoutSummaryUi?>(null) }
     val pagerState = rememberPagerState(pageCount = { HomePillar.entries.size })
     val scope = rememberCoroutineScope()
@@ -121,24 +129,15 @@ internal fun TodayScreenContent(
     EdgeToEdgeScaffold(includeBottomInset = includeBottomInset) {
         PullToRefreshBox(
             isRefreshing = state.isSyncing,
-            onRefresh = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                actions.onSyncNow()
-            },
+            onRefresh = tick(actions.onSyncNow),
             modifier = Modifier.fillMaxSize(),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 DateSelectorHeader(
                     title = dayTitle(state),
                     state = state,
-                    onPreviousDay = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.onPreviousDay()
-                    },
-                    onNextDay = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        actions.onNextDay()
-                    },
+                    onPreviousDay = tick(actions.onPreviousDay),
+                    onNextDay = tick(actions.onNextDay),
                     onOpenCalendar = { showCalendar = true },
                 )
                 PillarTabBar(
@@ -149,16 +148,43 @@ internal fun TodayScreenContent(
                     },
                 )
                 HorizontalDivider(color = Palette.Divider, thickness = 1.dp)
-                TodayBody(state, pagerState, actions, navigateToPillar) { selectedWorkout = it }
+                TodayBody(state, pagerState, actions, navigateToPillar, { selectedWorkout = it }, { showCoach = true })
             }
         }
     }
 
+    TodayOverlays(
+        state = state,
+        showCalendar = showCalendar,
+        showCoach = showCoach,
+        selectedWorkout = selectedWorkout,
+        onSelectDate = actions.onSelectDate,
+        onDismissCalendar = { showCalendar = false },
+        onDismissCoach = { showCoach = false },
+        onDismissWorkout = { selectedWorkout = null },
+    )
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun TodayOverlays(
+    state: TodayUiState,
+    showCalendar: Boolean,
+    showCoach: Boolean,
+    selectedWorkout: WorkoutSummaryUi?,
+    onSelectDate: (Long) -> Unit,
+    onDismissCalendar: () -> Unit,
+    onDismissCoach: () -> Unit,
+    onDismissWorkout: () -> Unit,
+) {
     if (showCalendar && state.todayEpochDay > 0L) {
-        TodayCalendarOverlay(state, actions.onSelectDate) { showCalendar = false }
+        TodayCalendarOverlay(state, onSelectDate, onDismissCalendar)
+    }
+    if (showCoach) {
+        CoachSheet(todayState = state, onDismiss = onDismissCoach)
     }
     selectedWorkout?.let { workout ->
-        WorkoutDetailSheet(workout = workout, onDismiss = { selectedWorkout = null })
+        WorkoutDetailSheet(workout = workout, onDismiss = onDismissWorkout)
     }
 }
 
@@ -181,6 +207,7 @@ private fun TodayCalendarOverlay(
     )
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun TodayBody(
     state: TodayUiState,
@@ -188,6 +215,7 @@ private fun TodayBody(
     actions: TodayActions,
     onSelectPillar: (HomePillar) -> Unit,
     onSelectWorkout: (WorkoutSummaryUi) -> Unit,
+    onOpenCoach: () -> Unit,
 ) {
     when {
         state.isLoading -> {
@@ -208,6 +236,7 @@ private fun TodayBody(
                             onSelectWorkout = onSelectWorkout,
                             onOpenJournal = actions.onOpenJournal,
                             onAutoFillYesterdayJournal = actions.onAutoFillYesterdayJournal,
+                            onOpenCoach = onOpenCoach,
                         )
                     }
 

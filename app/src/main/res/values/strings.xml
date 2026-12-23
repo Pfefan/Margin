@@ -313,4 +313,32 @@
     <string name="settings_notifications_morning_desc">Notify once today\'s recovery score is synced</string>
     <string name="settings_notifications_bedtime_title">Bedtime reminder</string>
     <string name="settings_notifications_bedtime_desc">Remind 30 min before Sleep Planner\'s recommended bedtime</string>
+
+    <!-- Local on-device AI coach -->
+    <string name="settings_local_ai_section">On-device AI (Beta)</string>
+    <string name="settings_local_ai_enable_title">Local coach</string>
+    <string name="settings_local_ai_enable_desc">Runs 100% offline via LiteRT-LM with no cloud calls or Play Services</string>
+    <string name="settings_local_ai_model_label">Model</string>
+    <string name="settings_local_ai_size_label">Size</string>
+    <string name="settings_local_ai_recommended">Import a quantized .litertlm model (e.g. Gemma 3 1B, Gemma 4 E2B/E4B, or Qwen3 4B Instruct 2507).</string>
+    <string name="settings_local_ai_import_action">Import .litertlm model</string>
+    <string name="settings_local_ai_importing">Importing model&#8230;</string>
+    <string name="settings_local_ai_remove_action">Remove model</string>
+    <string name="coach_card_title">Local coach</string>
+    <string name="coach_card_subtitle">Ask about your recovery, sleep, or strain offline</string>
+    <string name="coach_card_action">Ask</string>
+    <string name="coach_status_ready">On-device · Idle</string>
+    <string name="coach_status_loading">Loading model on-device&#8230;</string>
+    <string name="coach_status_backend">On-device · %1$s</string>
+    <string name="coach_status_error">Model error</string>
+    <string name="coach_clear">Clear</string>
+    <string name="coach_presets_hint">Tap a question or ask anything about today\'s metrics:</string>
+    <string name="coach_preset_why_recovery">Why is my recovery at this level?</string>
+    <string name="coach_preset_train_today">How hard should I train today?</string>
+    <string name="coach_preset_sleep_tonight">What should I focus on for sleep tonight?</string>
+    <string name="coach_preset_weekly">Summarize my recent trend</string>
+    <string name="coach_thinking">Thinking&#8230;</string>
+    <string name="coach_input_placeholder">Ask your local coach&#8230;</string>
+    <string name="coach_send">Send</string>
+    <string name="coach_stop">Stop</string>
 </resources>

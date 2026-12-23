@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.margin.app.R
+import app.margin.app.coach.LocalCoachOverviewCard
 import app.margin.core.design.components.BaselineBandLineChart
 import app.margin.core.design.components.ChartPoint
 import app.margin.core.design.components.KeyMetricTile
@@ -54,6 +55,7 @@ internal fun OverviewPillar(
     onSelectWorkout: (WorkoutSummaryUi) -> Unit = {},
     onOpenJournal: () -> Unit = {},
     onAutoFillYesterdayJournal: () -> Unit = {},
+    onOpenCoach: () -> Unit = {},
 ) {
     Column(
         modifier =
@@ -66,6 +68,9 @@ internal fun OverviewPillar(
         StatusNotes(state)
         ScoreGaugeRow(state, onSelectPillar)
         DailyGuidanceCard(state.guidance)
+        if (state.localAiAvailable) {
+            LocalCoachOverviewCard(onOpenCoach = onOpenCoach)
+        }
         QuickJournalCard(
             journal = state.quickJournal,
             onOpenJournal = onOpenJournal,
