@@ -74,10 +74,28 @@ internal object DayMapper {
         val status: String?,
     )
 
+    data class BodyBatteryFields(
+        val seriesJson: String?,
+        val levelAtSleep: Int?,
+        val sampleCount: Int,
+    )
+
+    data class HeartRateFields(
+        val restingHeartRate: Int?,
+        val samplesJson: String?,
+        val sampleCount: Int,
+        val bpmValues: List<Int>,
+    )
+
     fun bodyBatteryFieldsFromDto(dto: BodyBatteryDailyReportDto): Pair<String?, Int?> {
+        val fields = bodyBatteryDetailsFromDto(dto)
+        return fields.seriesJson to fields.levelAtSleep
+    }
+
+    fun bodyBatteryDetailsFromDto(dto: BodyBatteryDailyReportDto): BodyBatteryFields {
         val descriptors = dto.bodyBatteryValueDescriptorDTOList
-        val tsIndex = descriptorIndex(descriptors, "timestamp") ?: return null to null
-        val levelIndex = descriptorIndex(descriptors, "bodyBatteryLevel") ?: return null to null
+        val tsIndex = descriptorIndex(descriptors, "timestamp") ?: return BodyBatteryFields(null, null, 0)
+        val levelIndex = descriptorIndex(descriptors, "bodyBatteryLevel") ?: return BodyBatteryFields(null, null, 0)
         val series =
             dto.bodyBatteryValuesArray.mapNotNull { row ->
                 val entries = row as? JsonArray ?: return@mapNotNull null
@@ -85,13 +103,20 @@ internal object DayMapper {
                 val level = entries.getOrNull(levelIndex)?.toString()?.toIntOrNull() ?: return@mapNotNull null
                 TimedSampleData(ts, level)
             }
-        return encodeSamples(series) to series.lastOrNull()?.value
+        return BodyBatteryFields(encodeSamples(series), series.lastOrNull()?.value, series.size)
     }
 
     fun heartRateFieldsFromDto(dto: DailyHeartRateDto): Pair<Int?, String?> {
+        val fields = heartRateDetailsFromDto(dto)
+        return fields.restingHeartRate to fields.samplesJson
+    }
+
+    fun heartRateDetailsFromDto(dto: DailyHeartRateDto): HeartRateFields {
         val tsIndex = dto.heartRateValueDescriptors.firstOrNull { it.key.equals("timestamp", ignoreCase = true) }?.index
         val bpmIndex = dto.heartRateValueDescriptors.firstOrNull { it.key.equals("heartRate", ignoreCase = true) }?.index
-        if (tsIndex == null || bpmIndex == null) return dto.restingHeartRate to null
+        if (tsIndex == null || bpmIndex == null) {
+            return HeartRateFields(dto.restingHeartRate, null, 0, emptyList())
+        }
         val samples =
             dto.heartRateValues.mapNotNull { row ->
                 val entries = row as? JsonArray ?: return@mapNotNull null
@@ -99,7 +124,12 @@ internal object DayMapper {
                 val bpm = entries.getOrNull(bpmIndex)?.toString()?.toIntOrNull() ?: return@mapNotNull null
                 TimedSampleData(ts, bpm)
             }
-        return dto.restingHeartRate to encodeSamples(samples)
+        return HeartRateFields(
+            restingHeartRate = dto.restingHeartRate,
+            samplesJson = encodeSamples(samples),
+            sampleCount = samples.size,
+            bpmValues = samples.map { it.value },
+        )
     }
 
     fun sleepNeedToSeconds(raw: Int): Int {

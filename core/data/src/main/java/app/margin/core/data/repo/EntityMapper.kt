@@ -1,6 +1,7 @@
 package app.margin.core.data.repo
 
 import app.margin.core.data.db.DayEntity
+import app.margin.core.data.db.DaySummaryRow
 import app.margin.core.data.db.HabitEntryData
 import app.margin.core.data.db.JournalEntity
 import app.margin.core.data.db.WorkoutEntity
@@ -44,7 +45,47 @@ internal object EntityMapper {
         )
     }
 
+    fun toDomain(
+        summary: DaySummaryRow,
+        workouts: List<WorkoutEntity>,
+        zones: ZoneFloorsEntity?,
+    ): DayMetrics {
+        val date = LocalDate(summary.dateEpochDay)
+        return DayMetrics(
+            calendarDate = date,
+            sleep = summary.toSleepNight(date),
+            hrv = summary.toHrvNight(date),
+            heartRate = summary.toHeartRateDay(date),
+            bodyBattery = summary.toBodyBatteryDay(date),
+            workouts = workouts.map { it.toDomain() },
+            heartRateZones = zones?.toDomain(),
+            steps = summary.steps,
+            averageStress = summary.averageStress,
+        )
+    }
+
     private fun DayEntity.toSleepNight(date: LocalDate): SleepNight? {
+        if (sleepTotalSeconds == null && sleepDeepSeconds == null && sleepRemSeconds == null) return null
+        return SleepNight(
+            calendarDate = date,
+            totalSleepSeconds = sleepTotalSeconds,
+            deepSleepSeconds = sleepDeepSeconds,
+            remSleepSeconds = sleepRemSeconds,
+            lightSleepSeconds = sleepLightSeconds,
+            awakeSleepSeconds = sleepAwakeSeconds,
+            sleepNeedSeconds = sleepNeedSeconds,
+            overallSleepScore = sleepOverallScore,
+            sleepScoreComponents = decodeScoreComponents(sleepScoreComponentsJson),
+            averageRespiration = sleepAvgRespiration,
+            averageHeartRate = sleepAvgHeartRate,
+            averageSleepStress = sleepAvgStress,
+            awakeCount = sleepAwakeCount,
+            sleepStartEpochMillis = sleepStartEpochMillis,
+            sleepEndEpochMillis = sleepEndEpochMillis,
+        )
+    }
+
+    private fun DaySummaryRow.toSleepNight(date: LocalDate): SleepNight? {
         if (sleepTotalSeconds == null && sleepDeepSeconds == null && sleepRemSeconds == null) return null
         return SleepNight(
             calendarDate = date,
@@ -79,6 +120,20 @@ internal object EntityMapper {
         )
     }
 
+    private fun DaySummaryRow.toHrvNight(date: LocalDate): HrvNight? {
+        if (hrvLastNightAvgMs == null && hrvWeeklyAvgMs == null) return null
+        return HrvNight(
+            calendarDate = date,
+            lastNightAvgMs = hrvLastNightAvgMs,
+            weeklyAvgMs = hrvWeeklyAvgMs,
+            baselineLowMs = null,
+            baselineBalancedLowMs = hrvBalancedLowMs,
+            baselineBalancedUpperMs = hrvBalancedUpperMs,
+            baselineHighMs = null,
+            status = hrvStatus,
+        )
+    }
+
     private fun DayEntity.toHeartRateDay(
         date: LocalDate,
         includeSeries: Boolean,
@@ -92,7 +147,25 @@ internal object EntityMapper {
             } else {
                 emptyList()
             }
-        return HeartRateDay(date, restingHeartRate, samples)
+        val count = if (includeSeries) samples.size else (hrSampleCount ?: 0)
+        return HeartRateDay(
+            calendarDate = date,
+            restingHeartRate = restingHeartRate,
+            samples = samples,
+            sampleCount = count,
+            precomputedTrimpLoad = trimpLoad,
+        )
+    }
+
+    private fun DaySummaryRow.toHeartRateDay(date: LocalDate): HeartRateDay? {
+        if (restingHeartRate == null && !hasHrSamples) return null
+        return HeartRateDay(
+            calendarDate = date,
+            restingHeartRate = restingHeartRate,
+            samples = emptyList(),
+            sampleCount = hrSampleCount ?: 0,
+            precomputedTrimpLoad = trimpLoad,
+        )
     }
 
     private fun DayEntity.toBodyBatteryDay(
@@ -108,7 +181,19 @@ internal object EntityMapper {
             } else {
                 emptyList()
             }
-        return BodyBatteryDay(date, bodyBatteryAtWake, bodyBatteryDuringSleep, series)
+        val count = if (includeSeries) series.size else (bodyBatterySampleCount ?: 0)
+        return BodyBatteryDay(date, bodyBatteryAtWake, bodyBatteryDuringSleep, series, sampleCount = count)
+    }
+
+    private fun DaySummaryRow.toBodyBatteryDay(date: LocalDate): BodyBatteryDay? {
+        if (!hasBodyBatterySeries && bodyBatteryAtWake == null && bodyBatteryDuringSleep == null) return null
+        return BodyBatteryDay(
+            calendarDate = date,
+            levelAtWake = bodyBatteryAtWake,
+            levelAtSleep = bodyBatteryDuringSleep,
+            series = emptyList(),
+            sampleCount = bodyBatterySampleCount ?: 0,
+        )
     }
 
     private fun WorkoutEntity.toDomain(): ActivityWorkout =

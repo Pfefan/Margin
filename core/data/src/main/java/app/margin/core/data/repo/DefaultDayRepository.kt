@@ -2,9 +2,13 @@ package app.margin.core.data.repo
 
 import app.margin.core.data.db.DayDao
 import app.margin.core.data.db.DayEntity
+import app.margin.core.data.db.DaySummaryRow
 import app.margin.core.data.db.JournalDao
+import app.margin.core.data.db.ZoneFloorsEntity
+import app.margin.core.data.db.decodeSamples
 import app.margin.core.domain.model.DayMetrics
 import app.margin.core.domain.model.JournalDay
+import app.margin.core.domain.scoring.StrainScorer
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -30,17 +34,6 @@ internal class DefaultDayRepository
         override suspend fun daysBetween(
             fromEpochDay: Long,
             toEpochDay: Long,
-        ): List<DayMetrics> = loadDaysBetween(fromEpochDay, toEpochDay, includeSeries = true)
-
-        override suspend fun daysSummaryBetween(
-            fromEpochDay: Long,
-            toEpochDay: Long,
-        ): List<DayMetrics> = loadDaysBetween(fromEpochDay, toEpochDay, includeSeries = false)
-
-        private suspend fun loadDaysBetween(
-            fromEpochDay: Long,
-            toEpochDay: Long,
-            includeSeries: Boolean,
         ): List<DayMetrics> {
             val days = dayDao.daysBetween(fromEpochDay, toEpochDay)
             if (days.isEmpty()) return emptyList()
@@ -51,9 +44,84 @@ internal class DefaultDayRepository
                     entity = entity,
                     workouts = workoutsByDay[entity.dateEpochDay].orEmpty(),
                     zones = zonesByDay[entity.dateEpochDay],
-                    includeSeries = includeSeries,
+                    includeSeries = true,
                 )
             }
+        }
+
+        override suspend fun daysSummaryBetween(
+            fromEpochDay: Long,
+            toEpochDay: Long,
+        ): List<DayMetrics> {
+            val summaries = dayDao.daysSummaryBetween(fromEpochDay, toEpochDay)
+            if (summaries.isEmpty()) return emptyList()
+            val workoutsByDay = dayDao.workoutsBetween(fromEpochDay, toEpochDay).groupBy { it.dateEpochDay }
+            val zonesByDay = dayDao.zoneFloorsBetween(fromEpochDay, toEpochDay).associateBy { it.dateEpochDay }
+            val fallbackZones = zonesByDay.maxByOrNull { it.key }?.value ?: dayDao.latestZoneFloors()
+            val hydrated = backfillMissingDerivedMetrics(summaries, zonesByDay, fallbackZones)
+            return hydrated.map { summary ->
+                EntityMapper.toDomain(
+                    summary = summary,
+                    workouts = workoutsByDay[summary.dateEpochDay].orEmpty(),
+                    zones = zonesByDay[summary.dateEpochDay],
+                )
+            }
+        }
+
+        private suspend fun backfillMissingDerivedMetrics(
+            summaries: List<DaySummaryRow>,
+            zonesByDay: Map<Long, ZoneFloorsEntity>,
+            fallbackZones: ZoneFloorsEntity?,
+        ): List<DaySummaryRow> {
+            val missingDays = summaries.filter { needsDerivedBackfill(it, zonesByDay[it.dateEpochDay] ?: fallbackZones) }
+            if (missingDays.isEmpty()) return summaries
+
+            val fullByDay = dayDao.daysByEpochDays(missingDays.map { it.dateEpochDay }).associateBy { it.dateEpochDay }
+            val updatedByDay = HashMap<Long, DaySummaryRow>(missingDays.size)
+            for (row in missingDays) {
+                val full = fullByDay[row.dateEpochDay] ?: continue
+                val updated = computeAndPersistDerived(row, full, zonesByDay[row.dateEpochDay] ?: fallbackZones)
+                updatedByDay[row.dateEpochDay] = updated
+            }
+            return summaries.map { updatedByDay[it.dateEpochDay] ?: it }
+        }
+
+        private fun needsDerivedBackfill(
+            row: DaySummaryRow,
+            zones: ZoneFloorsEntity?,
+        ): Boolean {
+            val missingCounts =
+                (row.hasHrSamples && row.hrSampleCount == null) ||
+                    (row.hasBodyBatterySeries && row.bodyBatterySampleCount == null)
+            if (missingCounts) return true
+            val maxHr = zones?.maxHeartRate
+            val resting = row.restingHeartRate ?: zones?.restingHeartRate
+            return row.hasHrSamples && row.trimpLoad == null && maxHr != null && resting != null && maxHr > resting
+        }
+
+        private suspend fun computeAndPersistDerived(
+            row: DaySummaryRow,
+            full: DayEntity,
+            zones: ZoneFloorsEntity?,
+        ): DaySummaryRow {
+            val hrSamples = if (full.hrSamplesJson != null) decodeSamples(full.hrSamplesJson) else emptyList()
+            val bbSamples = if (full.bodyBatterySeriesJson != null) decodeSamples(full.bodyBatterySeriesJson) else emptyList()
+            val hrCount = if (full.hrSamplesJson != null) hrSamples.size else null
+            val bbCount = if (full.bodyBatterySeriesJson != null) bbSamples.size else null
+            val resting = full.restingHeartRate ?: zones?.restingHeartRate
+            val maxHr = zones?.maxHeartRate
+            val trimp =
+                if (hrSamples.isNotEmpty() && resting != null && maxHr != null) {
+                    StrainScorer.trimpLoadFromBpm(hrSamples.asSequence().map { it.value }, resting, maxHr)
+                } else {
+                    row.trimpLoad
+                }
+            dayDao.updateDerivedMetrics(row.dateEpochDay, hrCount, bbCount, trimp)
+            return row.copy(
+                hrSampleCount = hrCount,
+                bodyBatterySampleCount = bbCount,
+                trimpLoad = trimp,
+            )
         }
 
         override fun observeJournal(dateEpochDay: Long): Flow<JournalDay?> =

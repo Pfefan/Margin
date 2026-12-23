@@ -44,6 +44,9 @@ internal data class DayEntity(
     val bodyBatterySeriesJson: String?,
     val steps: Int?,
     val averageStress: Int?,
+    val hrSampleCount: Int? = null,
+    val bodyBatterySampleCount: Int? = null,
+    val trimpLoad: Double? = null,
 ) {
     companion object {
         fun blank(dateEpochDay: Long): DayEntity =
@@ -75,9 +78,45 @@ internal data class DayEntity(
                 bodyBatterySeriesJson = null,
                 steps = null,
                 averageStress = null,
+                hrSampleCount = null,
+                bodyBatterySampleCount = null,
+                trimpLoad = null,
             )
     }
 }
+
+internal data class DaySummaryRow(
+    val dateEpochDay: Long,
+    val sleepTotalSeconds: Int?,
+    val sleepDeepSeconds: Int?,
+    val sleepRemSeconds: Int?,
+    val sleepLightSeconds: Int?,
+    val sleepAwakeSeconds: Int?,
+    val sleepNeedSeconds: Int?,
+    val sleepOverallScore: Int?,
+    val sleepScoreComponentsJson: String?,
+    val sleepAvgRespiration: Double?,
+    val sleepAvgHeartRate: Double?,
+    val sleepAvgStress: Double?,
+    val sleepAwakeCount: Int?,
+    val sleepStartEpochMillis: Long?,
+    val sleepEndEpochMillis: Long?,
+    val hrvLastNightAvgMs: Int?,
+    val hrvWeeklyAvgMs: Int?,
+    val hrvBalancedLowMs: Int?,
+    val hrvBalancedUpperMs: Int?,
+    val hrvStatus: String?,
+    val restingHeartRate: Int?,
+    val bodyBatteryAtWake: Int?,
+    val bodyBatteryDuringSleep: Int?,
+    val steps: Int?,
+    val averageStress: Int?,
+    val hrSampleCount: Int?,
+    val bodyBatterySampleCount: Int?,
+    val trimpLoad: Double?,
+    val hasHrSamples: Boolean,
+    val hasBodyBatterySeries: Boolean,
+)
 
 @Entity(tableName = "workouts")
 internal data class WorkoutEntity(
@@ -147,6 +186,68 @@ internal interface DayDao {
         to: Long,
     ): List<DayEntity>
 
+    @Query(
+        """
+        SELECT
+            dateEpochDay,
+            sleepTotalSeconds,
+            sleepDeepSeconds,
+            sleepRemSeconds,
+            sleepLightSeconds,
+            sleepAwakeSeconds,
+            sleepNeedSeconds,
+            sleepOverallScore,
+            sleepScoreComponentsJson,
+            sleepAvgRespiration,
+            sleepAvgHeartRate,
+            sleepAvgStress,
+            sleepAwakeCount,
+            sleepStartEpochMillis,
+            sleepEndEpochMillis,
+            hrvLastNightAvgMs,
+            hrvWeeklyAvgMs,
+            hrvBalancedLowMs,
+            hrvBalancedUpperMs,
+            hrvStatus,
+            restingHeartRate,
+            bodyBatteryAtWake,
+            bodyBatteryDuringSleep,
+            steps,
+            averageStress,
+            hrSampleCount,
+            bodyBatterySampleCount,
+            trimpLoad,
+            (hrSamplesJson IS NOT NULL) AS hasHrSamples,
+            (bodyBatterySeriesJson IS NOT NULL) AS hasBodyBatterySeries
+        FROM days
+        WHERE dateEpochDay BETWEEN :from AND :to
+        ORDER BY dateEpochDay
+        """,
+    )
+    suspend fun daysSummaryBetween(
+        from: Long,
+        to: Long,
+    ): List<DaySummaryRow>
+
+    @Query("SELECT * FROM days WHERE dateEpochDay IN (:epochDays)")
+    suspend fun daysByEpochDays(epochDays: List<Long>): List<DayEntity>
+
+    @Query(
+        """
+        UPDATE days
+        SET hrSampleCount = :hrSampleCount,
+            bodyBatterySampleCount = :bodyBatterySampleCount,
+            trimpLoad = :trimpLoad
+        WHERE dateEpochDay = :dateEpochDay
+        """,
+    )
+    suspend fun updateDerivedMetrics(
+        dateEpochDay: Long,
+        hrSampleCount: Int?,
+        bodyBatterySampleCount: Int?,
+        trimpLoad: Double?,
+    )
+
     @Query("SELECT * FROM workouts WHERE dateEpochDay BETWEEN :from AND :to")
     suspend fun workoutsBetween(
         from: Long,
@@ -155,6 +256,9 @@ internal interface DayDao {
 
     @Query("SELECT * FROM zone_floors WHERE dateEpochDay = :dateEpochDay")
     suspend fun zoneFloors(dateEpochDay: Long): ZoneFloorsEntity?
+
+    @Query("SELECT * FROM zone_floors ORDER BY dateEpochDay DESC LIMIT 1")
+    suspend fun latestZoneFloors(): ZoneFloorsEntity?
 
     @Query("SELECT * FROM zone_floors WHERE dateEpochDay BETWEEN :from AND :to")
     suspend fun zoneFloorsBetween(
@@ -225,7 +329,7 @@ internal interface MetaDao {
 
 @Database(
     entities = [DayEntity::class, WorkoutEntity::class, ZoneFloorsEntity::class, JournalEntity::class, MetaEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class MarginDatabase : RoomDatabase() {
@@ -243,6 +347,15 @@ abstract class MarginDatabase : RoomDatabase() {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE days ADD COLUMN sleepStartEpochMillis INTEGER")
                     db.execSQL("ALTER TABLE days ADD COLUMN sleepEndEpochMillis INTEGER")
+                }
+            }
+
+        val MIGRATION_2_3: Migration =
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE days ADD COLUMN hrSampleCount INTEGER")
+                    db.execSQL("ALTER TABLE days ADD COLUMN bodyBatterySampleCount INTEGER")
+                    db.execSQL("ALTER TABLE days ADD COLUMN trimpLoad REAL")
                 }
             }
     }

@@ -58,13 +58,15 @@ internal class SyncUpserts
             date: LocalDate,
             report: BodyBatteryDailyReportDto,
         ) {
-            val (seriesJson, atSleep) = DayMapper.bodyBatteryFieldsFromDto(report)
-            if (seriesJson == null && atSleep == null) return
+            val fields = DayMapper.bodyBatteryDetailsFromDto(report)
+            if (fields.seriesJson == null && fields.levelAtSleep == null) return
             val existing = dayDao.day(date.toEpochDay()) ?: DayEntity.blank(date.toEpochDay())
             dayDao.upsertDay(
                 existing.copy(
-                    bodyBatterySeriesJson = seriesJson ?: existing.bodyBatterySeriesJson,
-                    bodyBatteryDuringSleep = atSleep ?: existing.bodyBatteryDuringSleep,
+                    bodyBatterySeriesJson = fields.seriesJson ?: existing.bodyBatterySeriesJson,
+                    bodyBatteryDuringSleep = fields.levelAtSleep ?: existing.bodyBatteryDuringSleep,
+                    bodyBatterySampleCount =
+                        if (fields.seriesJson != null) fields.sampleCount else existing.bodyBatterySampleCount,
                 ),
             )
         }
@@ -73,16 +75,40 @@ internal class SyncUpserts
             date: LocalDate,
             dto: DailyHeartRateDto,
         ): Boolean {
-            val (resting, samplesJson) = DayMapper.heartRateFieldsFromDto(dto)
-            if (resting == null && samplesJson == null) return false
-            val existing = dayDao.day(date.toEpochDay()) ?: DayEntity.blank(date.toEpochDay())
+            val fields = DayMapper.heartRateDetailsFromDto(dto)
+            if (fields.restingHeartRate == null && fields.samplesJson == null) return false
+            val epochDay = date.toEpochDay()
+            val existing = dayDao.day(epochDay) ?: DayEntity.blank(epochDay)
+            val resolvedResting = fields.restingHeartRate ?: existing.restingHeartRate
+            val computedTrimp = resolveTrimpLoad(epochDay, fields, existing, resolvedResting)
             dayDao.upsertDay(
                 existing.copy(
-                    restingHeartRate = resting ?: existing.restingHeartRate,
-                    hrSamplesJson = samplesJson ?: existing.hrSamplesJson,
+                    restingHeartRate = resolvedResting,
+                    hrSamplesJson = fields.samplesJson ?: existing.hrSamplesJson,
+                    hrSampleCount = if (fields.samplesJson != null) fields.sampleCount else existing.hrSampleCount,
+                    trimpLoad = computedTrimp,
                 ),
             )
-            return resting != null
+            return fields.restingHeartRate != null
+        }
+
+        private suspend fun resolveTrimpLoad(
+            epochDay: Long,
+            fields: DayMapper.HeartRateFields,
+            existing: DayEntity,
+            resolvedResting: Int?,
+        ): Double? {
+            if (fields.samplesJson == null || fields.bpmValues.isEmpty()) {
+                return if (resolvedResting != existing.restingHeartRate) null else existing.trimpLoad
+            }
+            val zones = dayDao.zoneFloors(epochDay) ?: dayDao.latestZoneFloors() ?: return null
+            val resting = resolvedResting ?: zones.restingHeartRate ?: return null
+            val maxHr = zones.maxHeartRate ?: return null
+            return app.margin.core.domain.scoring.StrainScorer.trimpLoadFromBpm(
+                beatsPerMinute = fields.bpmValues.asSequence(),
+                restingHeartRate = resting,
+                maxHeartRate = maxHr,
+            )
         }
 
         suspend fun userSummary(
@@ -91,12 +117,16 @@ internal class SyncUpserts
         ) {
             if (!dto.hasSummaryData()) return
             upsertDay(date) { existing ->
+                val resolvedResting = existing.restingHeartRate ?: dto.restingHeartRate
+                val trimpLoad =
+                    if (resolvedResting != existing.restingHeartRate) null else existing.trimpLoad
                 existing.copy(
                     bodyBatteryAtWake = dto.bodyBatteryAtWakeTime ?: existing.bodyBatteryAtWake,
                     bodyBatteryDuringSleep = dto.bodyBatteryDuringSleep ?: existing.bodyBatteryDuringSleep,
                     averageStress = dto.averageStressLevel ?: existing.averageStress,
                     steps = dto.totalSteps ?: existing.steps,
-                    restingHeartRate = existing.restingHeartRate ?: dto.restingHeartRate,
+                    restingHeartRate = resolvedResting,
+                    trimpLoad = trimpLoad,
                 )
             }
         }
@@ -112,10 +142,12 @@ internal class SyncUpserts
 
             val row = existing ?: DayEntity.blank(date.toEpochDay())
             val (resting, source) = resolveRestingHr(row.restingHeartRate, v2Resting)
+            val trimpLoad = if (resting != row.restingHeartRate) null else row.trimpLoad
             dayDao.upsertDay(
                 row.copy(
                     restingHeartRate = resting,
                     averageStress = v2Stress ?: row.averageStress,
+                    trimpLoad = trimpLoad,
                 ),
             )
             return source

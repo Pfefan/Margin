@@ -30,17 +30,28 @@ object StrainScorer {
         day: DayMetrics,
         zones: HeartRateZones?,
     ): Double? {
-        val samples = day.heartRate?.samples?.takeIf { it.isNotEmpty() } ?: return null
-        val resting = day.heartRate.restingHeartRate ?: zones?.restingHeartRate ?: return null
+        val hr = day.heartRate ?: return null
+        if (hr.samples.isEmpty()) return hr.precomputedTrimpLoad
+        val resting = hr.restingHeartRate ?: zones?.restingHeartRate ?: return null
         val maxHr = zones?.maxHeartRate ?: return null
-        val reserve = (maxHr - resting).toDouble()
+        return trimpLoadFromBpm(hr.samples.asSequence().map { it.beatsPerMinute }, resting, maxHr)
+    }
+
+    fun trimpLoadFromBpm(
+        beatsPerMinute: Sequence<Int>,
+        restingHeartRate: Int,
+        maxHeartRate: Int,
+    ): Double? {
+        val reserve = (maxHeartRate - restingHeartRate).toDouble()
         if (reserve <= 0.0) return null
+        var hasSamples = false
         var load = 0.0
-        samples.forEach { sample ->
-            val hrr = ((sample.beatsPerMinute - resting) / reserve).coerceIn(0.0, 1.0)
+        beatsPerMinute.forEach { bpm ->
+            hasSamples = true
+            val hrr = ((bpm - restingHeartRate) / reserve).coerceIn(0.0, 1.0)
             load += hrr * exp(ScoreConfig.STRAIN_TRIMP_EXPONENT * hrr) * ScoreConfig.STRAIN_SAMPLE_INTERVAL_MINUTES
         }
-        return load
+        return if (hasSamples) load else null
     }
 
     fun scoredWorkouts(workouts: List<ActivityWorkout>): List<ActivityWorkout> =

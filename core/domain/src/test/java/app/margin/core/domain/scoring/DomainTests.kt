@@ -270,6 +270,50 @@ class StrainScorerTest {
         assertEquals(false, StrainScorer.zoneSecondsWithinDuration(over))
         assertEquals(true, StrainScorer.zoneSecondsWithinDuration(within))
     }
+
+    @Test
+    fun `precomputed trimp load and sampleCount match full sample scoring`() {
+        val full = hardWorkoutDay()
+        val z = zones()
+        val expectedLoad = StrainScorer.trimpLoad(full, z)
+        val expectedScore = StrainScorer.score(full, z)
+        val summary =
+            full.copy(
+                heartRate =
+                    HeartRateDay(
+                        calendarDate = full.calendarDate,
+                        restingHeartRate = full.heartRate?.restingHeartRate,
+                        samples = emptyList(),
+                        sampleCount = full.heartRate?.samples?.size ?: 0,
+                        precomputedTrimpLoad = expectedLoad,
+                    ),
+            )
+        assertEquals(expectedScore, StrainScorer.score(summary, z))
+
+        val partialSummary =
+            summary.copy(
+                heartRate = summary.heartRate?.copy(sampleCount = 100),
+            )
+        assertEquals(ScoreState.PARTIAL_DAY, StrainScorer.score(partialSummary, z).state)
+    }
+
+    @Test
+    fun `BaselineBuilder buildByDay matches per-day build`() {
+        val history =
+            (0L until 40L).map { offset ->
+                val date = LocalDate(20_000L + offset)
+                val day =
+                    fullDay(date).copy(
+                        hrv = HrvNight(date, 55 + (offset % 10).toInt(), 60, null, 50, 70, null, "BALANCED"),
+                    )
+                day to null
+            }
+        val byDay = BaselineBuilder.buildByDay(history)
+        history.forEach { (day, _) ->
+            val expected = BaselineBuilder.build(history, day.calendarDate)
+            assertEquals(expected, byDay[day.calendarDate.epochDay])
+        }
+    }
 }
 
 class DailySummaryBuilderTest {

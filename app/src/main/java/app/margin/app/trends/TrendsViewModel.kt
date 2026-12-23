@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.margin.app.di.IoDispatcher
 import app.margin.core.data.repo.DayRepository
+import app.margin.core.domain.insights.PrecomputedDailyScores
 import app.margin.core.domain.insights.WeeklyReviewAnalyzer
 import app.margin.core.domain.insights.WeeklyReviewSummary
 import app.margin.core.domain.model.DayMetrics
@@ -15,6 +16,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -120,14 +122,25 @@ class TrendsViewModel
         private suspend fun loadHistory() {
             val today = currentEpochDay()
             val from = today - HISTORY_WINDOW_DAYS
-            val days = dayRepository.daysBetween(from, today).filter { it.hasAnySignal }
+            val days = dayRepository.daysSummaryBetween(from, today).filter { it.hasAnySignal }
             val journals = dayRepository.journalsBetween(from, today).associateBy { it.calendarDate.epochDay }
             val zoneOffsetSeconds =
                 clock.zone.rules
                     .getOffset(Instant.now(clock))
                     .totalSeconds
-            val weeklyReview = WeeklyReviewAnalyzer.analyze(days, journals, today, zoneOffsetSeconds)
             val series = precomputeAllSeries(today, days, journals)
+            val precomputed =
+                PrecomputedDailyScores(
+                    recoveryByEpochDay =
+                        series[TrendMetric.RECOVERY]
+                            .orEmpty()
+                            .associate { it.epochDay to it.value.roundToInt() },
+                    strain21ByEpochDay =
+                        series[TrendMetric.STRAIN]
+                            .orEmpty()
+                            .associate { it.epochDay to it.value },
+                )
+            val weeklyReview = WeeklyReviewAnalyzer.analyze(days, journals, today, zoneOffsetSeconds, precomputed)
             cachedHistory.value = HistoryData(today, series, weeklyReview)
         }
 
@@ -162,11 +175,12 @@ class TrendsViewModel
             journals: Map<Long, JournalDay>,
         ): Map<TrendMetric, List<TrendPoint>> {
             val pairs = days.map { it to journals[it.calendarDate.epochDay] }
+            val baselinesByDay = BaselineBuilder.buildByDay(pairs)
             val zones = days.lastOrNull { it.heartRateZones != null }?.heartRateZones
             val buckets = TrendMetric.entries.associateWith { mutableListOf<TrendPoint>() }
             days.forEach { day ->
                 val epoch = day.calendarDate.epochDay
-                val baseline = BaselineBuilder.build(pairs, day.calendarDate)
+                val baseline = baselinesByDay[epoch] ?: BaselineBuilder.build(pairs, day.calendarDate)
                 RecoveryScorer.score(day, baseline).value?.let {
                     buckets.getValue(TrendMetric.RECOVERY).add(TrendPoint(epoch, it.toDouble()))
                 }

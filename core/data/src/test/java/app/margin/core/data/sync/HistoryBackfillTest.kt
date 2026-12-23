@@ -220,12 +220,28 @@ internal class HistoryBackfillTest {
             to: Long,
         ): List<DayEntity> = emptyList()
 
+        override suspend fun daysSummaryBetween(
+            from: Long,
+            to: Long,
+        ): List<app.margin.core.data.db.DaySummaryRow> = emptyList()
+
+        override suspend fun daysByEpochDays(epochDays: List<Long>): List<DayEntity> = emptyList()
+
+        override suspend fun updateDerivedMetrics(
+            dateEpochDay: Long,
+            hrSampleCount: Int?,
+            bodyBatterySampleCount: Int?,
+            trimpLoad: Double?,
+        ) = Unit
+
         override suspend fun workoutsBetween(
             from: Long,
             to: Long,
         ): List<WorkoutEntity> = emptyList()
 
         override suspend fun zoneFloors(dateEpochDay: Long): ZoneFloorsEntity? = null
+
+        override suspend fun latestZoneFloors(): ZoneFloorsEntity? = null
 
         override suspend fun zoneFloorsBetween(
             from: Long,

@@ -33,7 +33,12 @@ data class HeartRateDay(
     val calendarDate: LocalDate,
     val restingHeartRate: Int?,
     val samples: List<TimedHeartRate>,
+    val sampleCount: Int = samples.size,
+    val precomputedTrimpLoad: Double? = null,
 ) {
+    val effectiveSampleCount: Int
+        get() = if (samples.isNotEmpty()) samples.size else sampleCount
+
     data class TimedHeartRate(
         val epochMillis: Long,
         val beatsPerMinute: Int,
@@ -45,7 +50,11 @@ data class BodyBatteryDay(
     val levelAtWake: Int?,
     val levelAtSleep: Int?,
     val series: List<TimedLevel>,
+    val sampleCount: Int = series.size,
 ) {
+    val effectiveSampleCount: Int
+        get() = if (series.isNotEmpty()) series.size else sampleCount
+
     data class TimedLevel(
         val epochMillis: Long,
         val level: Int,

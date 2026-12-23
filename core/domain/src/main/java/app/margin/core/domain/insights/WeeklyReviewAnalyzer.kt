@@ -33,12 +33,18 @@ data class WeeklyReviewSummary(
     val focus: WeeklyFocus,
 )
 
+data class PrecomputedDailyScores(
+    val recoveryByEpochDay: Map<Long, Int> = emptyMap(),
+    val strain21ByEpochDay: Map<Long, Double> = emptyMap(),
+)
+
 object WeeklyReviewAnalyzer {
     fun analyze(
         days: List<DayMetrics>,
         journals: Map<Long, JournalDay>,
         todayEpochDay: Long,
         zoneOffsetSeconds: Int = 0,
+        precomputed: PrecomputedDailyScores? = null,
     ): WeeklyReviewSummary? {
         val currentStart = todayEpochDay - (WEEK_DAYS - 1)
         val previousStart = todayEpochDay - (2 * WEEK_DAYS - 1)
@@ -46,11 +52,11 @@ object WeeklyReviewAnalyzer {
         if (currentDays.size < MIN_WEEK_DAYS) return null
 
         val previousDays = days.filter { it.calendarDate.epochDay in previousStart until currentStart }
-        val pairs = days.map { it to journals[it.calendarDate.epochDay] }
-        val zones = days.lastOrNull { it.heartRateZones != null }?.heartRateZones
+        val pairs = if (precomputed == null) days.map { it to journals[it.calendarDate.epochDay] } else emptyList()
+        val zones = if (precomputed == null) days.lastOrNull { it.heartRateZones != null }?.heartRateZones else null
 
-        val cur = summarizeWindow(currentDays, pairs, zones, todayEpochDay)
-        val prev = summarizeWindow(previousDays, pairs, zones, todayEpochDay)
+        val cur = summarizeWindow(currentDays, pairs, zones, todayEpochDay, precomputed)
+        val prev = summarizeWindow(previousDays, pairs, zones, todayEpochDay, precomputed)
         val sleepPlan = SleepPlanner.plan(currentDays, todayStrainScore = null, zoneOffsetSeconds = zoneOffsetSeconds)
 
         val focus =
@@ -95,16 +101,25 @@ object WeeklyReviewAnalyzer {
         allPairs: List<Pair<DayMetrics, JournalDay?>>,
         zones: app.margin.core.domain.model.HeartRateZones?,
         todayEpochDay: Long,
+        precomputed: PrecomputedDailyScores?,
     ): WindowStats {
         val recoveries =
             window.mapNotNull { day ->
-                val baseline = BaselineBuilder.build(allPairs, day.calendarDate)
-                RecoveryScorer.score(day, baseline).value
+                if (precomputed != null) {
+                    precomputed.recoveryByEpochDay[day.calendarDate.epochDay]
+                } else {
+                    val baseline = BaselineBuilder.build(allPairs, day.calendarDate)
+                    RecoveryScorer.score(day, baseline).value
+                }
             }
         val strains21 =
             window.mapNotNull { day ->
-                val isToday = day.calendarDate.epochDay == todayEpochDay
-                StrainScorer.score(day, zones, allowPartial = isToday).value?.let { it * MAX_STRAIN_21 / SCALE_100 }
+                if (precomputed != null) {
+                    precomputed.strain21ByEpochDay[day.calendarDate.epochDay]
+                } else {
+                    val isToday = day.calendarDate.epochDay == todayEpochDay
+                    StrainScorer.score(day, zones, allowPartial = isToday).value?.let { it * MAX_STRAIN_21 / SCALE_100 }
+                }
             }
         val sleeps = window.mapNotNull { it.sleep?.totalSleepSeconds?.let { s -> s / SECONDS_PER_HOUR } }
         val hrvs = window.mapNotNull { it.hrv?.lastNightAvgMs?.toDouble() }
