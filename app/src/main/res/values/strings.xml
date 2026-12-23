@@ -254,4 +254,8 @@
     <string name="driver_desc_sleep_composition">Share of total sleep spent in restorative Deep + REM stages compared to your 28-day average.</string>
     <string name="driver_desc_sleep_respiration">Stable overnight breathing rate near baseline; sustained rises can signal strain or illness.</string>
     <string name="driver_desc_body_battery">Garmin\'s Body Battery energy reserve at wake time (0–100).</string>
+    <string name="settings_language_section">Language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_de">Deutsch</string>
 </resources>

@@ -254,4 +254,8 @@
     <string name="driver_desc_sleep_composition">Anteil von erholsamem Tief- und REM-Schlaf im Vergleich zu deinem 28-Tage-Schnitt.</string>
     <string name="driver_desc_sleep_respiration">Stabile Atemfrequenz nahe deiner Referenz; anhaltende Anstiege können auf Stress oder Infekte hinweisen.</string>
     <string name="driver_desc_body_battery">Garmins Body-Battery-Energiereserve beim Aufwachen (0–100).</string>
+    <string name="settings_language_section">Sprache</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_de">Deutsch</string>
 </resources>
