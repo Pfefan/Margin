@@ -25,9 +25,7 @@ internal class ConfirmActionHandler(
 
     fun confirm() {
         when (state.value.confirmAction) {
-            ConfirmAction.NONE -> {
-                Unit
-            }
+            ConfirmAction.NONE -> {}
 
             ConfirmAction.DELETE_KEY -> {
                 applyDeleteKey()

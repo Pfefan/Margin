@@ -51,9 +51,7 @@ internal class SyncWorker
                     connectionState.setConnectionOutcome(ConnectionTestOutcome.KEY_REJECTED, clock.millis())
                 }
 
-                is SyncOutcome.DatabaseUnreadable -> {
-                    Unit
-                }
+                is SyncOutcome.DatabaseUnreadable -> {}
             }
         }
 

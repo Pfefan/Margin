@@ -97,8 +97,9 @@ object TrendAlerts {
         val recent = days.takeLast(RECENT_DAYS)
         val debt =
             recent.sumOf { (_, day) ->
-                val total = day.sleep?.totalSleepSeconds ?: return@sumOf 0
-                val need = day.sleep?.sleepNeedSeconds ?: return@sumOf 0
+                val sleep = day.sleep ?: return@sumOf 0
+                val total = sleep.totalSleepSeconds ?: return@sumOf 0
+                val need = sleep.sleepNeedSeconds ?: return@sumOf 0
                 (need - total).coerceAtLeast(0)
             }
         if (debt < SLEEP_DEBT_SECONDS_THRESHOLD) return null

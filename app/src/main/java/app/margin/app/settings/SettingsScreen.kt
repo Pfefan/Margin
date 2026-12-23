@@ -56,7 +56,6 @@ fun SettingsScreen(
     SettingsScreenContent(state, viewModel, onBack, includeBottomInset)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsScreenContent(
     state: SettingsUiState,

@@ -101,11 +101,12 @@ internal class GarminHttpClient
             refreshed: Boolean,
             attempt: Int,
         ): RetryDecision<T> {
-            if (result is ApiResult.HttpFailure && result.code == HTTP_UNAUTHORIZED && !refreshed) {
-                return RetryDecision.RetryAfterRefresh
-            }
-            if (result is ApiResult.HttpFailure && result.code == HTTP_UNAUTHORIZED && refreshed) {
-                return RetryDecision.Finish(ApiResult.KeyRejected(result.code, result.path))
+            if (result is ApiResult.HttpFailure && result.code == HTTP_UNAUTHORIZED) {
+                return if (!refreshed) {
+                    RetryDecision.RetryAfterRefresh
+                } else {
+                    RetryDecision.Finish(ApiResult.KeyRejected(result.code, result.path))
+                }
             }
             if (result is ApiResult.HttpFailure && result.code == HTTP_TOO_MANY_REQUESTS &&
                 attempt < apiConfig.maxAttemptsOn429 - 1

@@ -251,9 +251,10 @@ private fun HabitRow(
             color = Palette.OnCanvasHigh,
             modifier = Modifier.weight(1f),
         )
-        if (logged && (habit == JournalHabit.ALCOHOL || habit == JournalHabit.LATE_CAFFEINE)) {
+        val hasQuantity = habit == JournalHabit.ALCOHOL || habit == JournalHabit.LATE_CAFFEINE
+        if (entry != null && entry.logged && hasQuantity) {
             QuantityStepper(
-                quantity = entry?.quantity ?: DEFAULT_QUANTITY,
+                quantity = entry.quantity ?: DEFAULT_QUANTITY,
                 onChange = { next ->
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     events.onQuantityChanged(habit, next)

@@ -118,7 +118,7 @@ private fun contentOrNull(decoder: Decoder): String? {
 }
 
 internal class SingleOrListSerializer<T : Any>(
-    private val elementSerializer: KSerializer<T>,
+    elementSerializer: KSerializer<T>,
 ) : KSerializer<List<T>> {
     private val listSerializer = ListSerializer(elementSerializer)
 

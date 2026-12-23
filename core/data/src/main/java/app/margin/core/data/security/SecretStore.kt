@@ -79,7 +79,12 @@ internal class SecretStore
             private const val PASSPHRASE_BYTES = 32
             private const val EVENT_KEY_LOADED = "key: loaded"
             private const val EVENT_KEY_CREATED = "key: created"
-            private val PASSPHRASE_ALPHABET = ('0'..'9') + ('a'..'z') + ('A'..'Z')
+            private val PASSPHRASE_ALPHABET =
+                buildList {
+                    addAll('0'..'9')
+                    addAll('a'..'z')
+                    addAll('A'..'Z')
+                }
             private val SECURE_RANDOM = SecureRandom()
         }
     }
